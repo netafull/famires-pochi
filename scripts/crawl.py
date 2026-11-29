@@ -865,6 +865,10 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
     商品ごとのページは無いので、出典はグランドメニューのページ自体。フェアごとの区別は公式メニューに
     無いため、フェア名は欄の名前(期間限定メニュー)で統一する。欄が無い・価格が1件も取れない回は
     「一覧が不完全(構造変更の疑い)」として終了判定をしない。
+    定番(2026-11-29から): 同じページの他の欄(トッピング・各種厳選バーを除く)も同じ形式で読み、
+    limited_kind="定番"・fair=欄の名前で記録する。開始日は付けない。初回導入の歯止めとして、
+    新規の定番は1回の巡回で bigboy_regular_max_new_per_run 件からその回の新規フェア件数を
+    引いた分までだけ記録する(新規の合計が歯止めの下限を超えないようにするため)。
     開始日はフェア情報(/fair/)から辿れるニュース記事(掲載日つき)の見出し・本文を、商品名で
     照合できたときだけ使う(年は記事の掲載日から補う。find_launch が持つ)。フェア記事は商品名を
     列挙しないことが多いので、取れない商品は記録開始日になる。"""
@@ -874,6 +878,7 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
     robots = Robots(getter, chain, st)
     complete = True
     entries: dict[str, dict] = {}
+    present_extra: set[str] = set()
     try:
         if not robots.allowed(BIGBOY_BASE, parsers.BIGBOY_MENU_PATH):
             print("[skip] bigboy: robots.txtでDisallow", file=sys.stderr)
@@ -897,6 +902,39 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
                 "price_excl_tax": it["price_excl_tax"], "price_variants": it["price_variants"],
                 "fair": page["title"], "official_url": BIGBOY_BASE + parsers.BIGBOY_MENU_PATH,
             }
+        # 定番(2026-11-29から): 同じページの他の欄も読む(追加リクエストなし)。
+        # トッピング・各種厳選バーはパーサ側で除外済み。テイクアウト・アルコールは含める(オーナー決定)。
+        regular_sections = parsers.parse_bigboy_regular_sections(html)
+        regular_items = [it for sec in regular_sections for it in sec["items"]]
+        if not regular_items:
+            # 定番の欄が読めない回は、記録済みの定番を終了判定の対象から外して守る
+            print("[warn] bigboy: 定番の欄から商品が1件も取れない(この回は定番の終了判定をしない)",
+                  file=sys.stderr)
+            present_extra |= {p["product_id"] for p in load_chain_products(chain)
+                              if p.get("limited_kind") == "定番"}
+        # 上限は「その回の新規フェア件数」を引いた分にする。新規フェアと新規の定番の合計が
+        # 歯止めの下限(15)を超えると、初日に新しいフェアが出ただけで歯止めがかかり、
+        # 翌日以降も新規フェアが残り続けて毎日かかり続けるため(モルのレビュー指摘、2026-11-29)
+        new_fair = sum(1 for e in entries.values() if load_product(chain, e["pid"]) is None)
+        regular_cap = max(0, int(CONFIG.get("bigboy_regular_max_new_per_run", 15)) - new_fair)
+        new_regular = 0
+        for sec in regular_sections:
+            for it in sec["items"]:
+                if it["pid"] in entries:
+                    continue
+                entry = {
+                    "pid": it["pid"], "name": it["name"], "price": it["price"], "price_max": it["price_max"],
+                    "price_excl_tax": it["price_excl_tax"], "price_variants": it["price_variants"],
+                    "fair": sec["title"], "official_url": BIGBOY_BASE + parsers.BIGBOY_MENU_PATH,
+                    "regular": True,
+                }
+                if load_product(chain, it["pid"]) is None:
+                    # 初回導入の歯止め: 新規の定番は1回の巡回で上限までだけ記録し、残りは翌日以降に回す
+                    new_regular += 1
+                    if new_regular > regular_cap:
+                        present_extra.add(it["pid"])
+                        continue
+                entries[it["pid"]] = entry
     except BlockedError as e:
         run.block("list", e)
         return
@@ -933,7 +971,7 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
         p["fair"] = e["fair"]
-        p["limited_kind"] = "フェア"
+        p["limited_kind"] = "定番" if e.get("regular") else "フェア"
         p["price_excl_tax"] = e["price_excl_tax"]
         p["price_note"] = "税込。税抜は公式サイトの表示"
         p["price_variants"] = e["price_variants"] or None
@@ -949,6 +987,8 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
         p["price_variants"] = e["price_variants"] or None
 
     def enrich(p, e, is_new):
+        if e.get("regular"):
+            return  # 定番に開始日は付けない(フェア記事の照合対象にしない)
         if not (needs_launch(p) and (is_new or int(p.get("launch_search_runs") or 0) < LAUNCH_SEARCH_RUNS_MAX)):
             return
         hit = find_launch(p["name"], news.get(), launch_ref(p), all_names)
@@ -962,7 +1002,7 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
         else:
             p["launch_search_runs"] = int(p.get("launch_search_runs") or 0) + 1
 
-    run.finish(entries, complete, build, refresh, enrich)
+    run.finish(entries, complete, build, refresh, enrich, present_extra=present_extra or None)
 
 
 # ---------------------------------------------------------------------------

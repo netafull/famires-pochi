@@ -418,25 +418,24 @@ def parse_bigboy_price_pair(text: str | None) -> tuple[int, int] | None:
     return int(m.group(1).replace(",", "")), int(m.group(2).replace(",", ""))
 
 
-def parse_bigboy_grand_menu(html: str) -> dict:
-    """グランドメニュー(/menu/grand/)の「期間限定メニュー」欄から {title, items:[{pid, name, price,
-    price_max, price_excl_tax, price_variants}]}。他の欄(大俵ハンバーグ等の定番)は読まない。
+def _bigboy_sections(html: str) -> list[tuple[str, str]]:
+    """グランドメニューの全欄を [(欄の名前, 欄のHTML)] で返す(ページの並び順)。"""
+    h = _strip_comments(html)
+    out = []
+    for m in re.finditer(r"<section\b[^>]*>(.*?)</section>", h, re.S):
+        t = re.search(r'<h3[^>]*class="[^"]*tab_title[^"]*"[^>]*>(.*?)</h3>', m.group(1), re.S)
+        if t:
+            out.append((clean_text(t.group(1)), m.group(1)))
+    return out
+
+
+def _bigboy_section_items(body: str) -> list[dict]:
+    """1つの欄のHTMLから商品 [{pid, name, price, price_max, price_excl_tax, price_variants}]。
     商品は欄の中の <li class="box"> で、名前は <h4 class="name"> の <span class="main">
     (付け合わせの注記 <span class="sub"> は名前に含めない)。価格は <p class="price"> で、
     サイズ別に複数ある商品は price=先頭サイズの税込・price_max=最大の税込・price_variants に
     [{label, price}] の内訳を入れる(サイズが1つなら price_max は None、price_variants は空)。
-    識別キーは、商品ごとのページが無いので「grand」＋正規化した商品名のハッシュ。
-    欄そのものが無ければ ValueError(構造変更の疑い)。価格が取れた商品が0件なら items は空
-    (呼び出し側が「不完全」とする)。"""
-    h = _strip_comments(html)
-    body = None
-    for m in re.finditer(r"<section\b[^>]*>(.*?)</section>", h, re.S):
-        t = re.search(r'<h3[^>]*class="[^"]*tab_title[^"]*"[^>]*>(.*?)</h3>', m.group(1), re.S)
-        if t and clean_text(t.group(1)) == BIGBOY_SECTION_TITLE:
-            body = m.group(1)
-            break
-    if body is None:
-        raise ValueError("ビッグボーイ: グランドメニューに「期間限定メニュー」欄(tab_title)が見つからない")
+    識別キーは、商品ごとのページが無いので「grand」＋正規化した商品名のハッシュ。"""
     items, seen = [], set()
     for chunk in re.split(r'<li[^>]*class="[^"]*box[^"]*"[^>]*>', body)[1:]:
         nm = re.search(r'<h4[^>]*class="[^"]*name[^"]*"[^>]*>(.*?)</h4>', chunk, re.S)
@@ -466,7 +465,37 @@ def parse_bigboy_grand_menu(html: str) -> dict:
                       "price_max": max(v["price"] for v in variants) if len(variants) > 1 else None,
                       "price_variants": ([{"label": v["label"], "price": v["price"]} for v in variants]
                                          if len(variants) > 1 else [])})
-    return {"title": BIGBOY_SECTION_TITLE, "items": items}
+    return items
+
+
+def parse_bigboy_grand_menu(html: str) -> dict:
+    """グランドメニュー(/menu/grand/)の「期間限定メニュー」欄から {title, items}。
+    他の欄(大俵ハンバーグ等の定番)は読まない(定番は parse_bigboy_regular_sections)。
+    欄そのものが無ければ ValueError(構造変更の疑い)。価格が取れた商品が0件なら items は空
+    (呼び出し側が「不完全」とする)。"""
+    for title, body in _bigboy_sections(html):
+        if title == BIGBOY_SECTION_TITLE:
+            return {"title": BIGBOY_SECTION_TITLE, "items": _bigboy_section_items(body)}
+    raise ValueError("ビッグボーイ: グランドメニューに「期間限定メニュー」欄(tab_title)が見つからない")
+
+
+# 定番として記録しない欄(単品として注文する商品ではなく、追加・バーの類)。
+# 2026-11-29 オーナー決定: テイクアウト・アルコール・ランチ類は含め、トッピング等の追加メニューは含めない。
+BIGBOY_REGULAR_EXCLUDE_SECTIONS = {"トッピング", "各種厳選バー"}
+
+
+def parse_bigboy_regular_sections(html: str) -> list[dict]:
+    """グランドメニューの定番の欄を [{title, items}] で返す(ページの並び順)。
+    「期間限定メニュー」欄(フェア)と BIGBOY_REGULAR_EXCLUDE_SECTIONS は除く。
+    商品が1件も取れない欄は含めない。"""
+    out = []
+    for title, body in _bigboy_sections(html):
+        if title == BIGBOY_SECTION_TITLE or title in BIGBOY_REGULAR_EXCLUDE_SECTIONS:
+            continue
+        items = _bigboy_section_items(body)
+        if items:
+            out.append({"title": title, "items": items})
+    return out
 
 
 def parse_bigboy_fair_links(html: str) -> list[dict]:

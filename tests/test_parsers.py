@@ -288,6 +288,21 @@ class TestBigboyGrandMenu(unittest.TestCase):
         self.assertTrue(all(i["pid"].startswith("grand-") for i in a))
 
 
+class TestBigboyRegularSections(unittest.TestCase):
+    def test_regular_sections_exclude_fair_and_addon_sections(self):
+        secs = P.parse_bigboy_regular_sections(S.bigboy_grand_menu(extra_sections=[
+            ("トッピング", [("追加チーズ", [("", 100, 110)])]),
+            ("各種厳選バー", [("サラダバー", [("", 500, 550)])]),
+            ("デザート", [("定番プリン", [("", 300, 330)])]),
+        ]))
+        self.assertEqual([s["title"] for s in secs], ["大俵ハンバーグ", "デザート"])
+        self.assertEqual(secs[0]["items"][0]["name"], "定番ハンバーグ")
+        self.assertEqual((secs[1]["items"][0]["name"], secs[1]["items"][0]["price"]), ("定番プリン", 330))
+
+    def test_no_regular_sections_is_empty(self):
+        self.assertEqual(P.parse_bigboy_regular_sections(S.bigboy_grand_menu(regular=None)), [])
+
+
 class TestBigboyNews(unittest.TestCase):
     def test_fair_links(self):
         links = P.parse_bigboy_fair_links(S.bigboy_fair_list())

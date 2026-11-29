@@ -120,9 +120,12 @@ BIGBOY_ITEMS = [
 ]
 
 
-def bigboy_grand_menu(items=BIGBOY_ITEMS, regular=("定番ハンバーグ", [("", 990, 1089)]), commented: str = "") -> str:
+def bigboy_grand_menu(items=BIGBOY_ITEMS, regular=("定番ハンバーグ", [("", 990, 1089)]), commented: str = "",
+                      regular_items=None, extra_sections=()) -> str:
     """items: [(名前, [(サイズ, 税抜, 税込)])]。価格は ¥ 表記で、¥ と数字は別タグ(span.yen)に分かれる。
-    期間限定メニュー欄のほかに定番の欄(大俵ハンバーグ)も置く(欄の外は読まないことの確認用)。"""
+    期間限定メニュー欄のほかに定番の欄(大俵ハンバーグ)も置く。
+    regular_items を渡すと大俵ハンバーグ欄の中身をそれにする。extra_sections は
+    [(欄の名前, [(名前, 価格リスト)])] で追加の欄を足す。"""
     def box(name, prices):
         ps = "".join(
             f'<p class="price"><span class="size">{sz}</span><span class="yen">¥</span>\n{ex:,}'
@@ -132,7 +135,14 @@ def bigboy_grand_menu(items=BIGBOY_ITEMS, regular=("定番ハンバーグ", [(""
                 f'<h4 class="name"><span class="main">{name}</span>'
                 f'<span class="sub">タルタルソース＆濃厚ソース付</span></h4>{ps}</li>\n')
     limited = "".join(box(n, ps) for n, ps in items)
-    reg = box(*regular) if regular else ""
+    if regular_items is not None:
+        reg = "".join(box(n, ps) for n, ps in regular_items)
+    else:
+        reg = box(*regular) if regular else ""
+    extra = "".join(
+        f'<section><div class="tab_title_block"><h3 class="tab_title">{title}</h3></div>\n'
+        f'<ul class="menu_block">\n{"".join(box(n, ps) for n, ps in its)}</ul></section>\n'
+        for title, its in extra_sections)
     return f"""<html><body><div class="tab_contents">
 <section id="219"><div class="tab_title_block"><h3 class="tab_title">期間限定メニュー</h3></div>
 <ul class="menu_block">
@@ -140,7 +150,7 @@ def bigboy_grand_menu(items=BIGBOY_ITEMS, regular=("定番ハンバーグ", [(""
 <section id="120"><div class="tab_title_block"><h3 class="tab_title">大俵ハンバーグ</h3></div>
 <ul class="menu_block">
 {reg}</ul></section>
-</div></body></html>"""
+{extra}</div></body></html>"""
 
 
 def bigboy_fair_list(links=(("/news/fair/6555.html",

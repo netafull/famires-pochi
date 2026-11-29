@@ -132,6 +132,7 @@
   "jollypasta": 20
  },
  "bigboy_news_max_articles": 8,
+ "bigboy_regular_max_new_per_run": 15,
  "jollypasta_news_max_articles": 6,
  "jonathan_max_pages": 3,
  "jonathan_skip_slugs": [

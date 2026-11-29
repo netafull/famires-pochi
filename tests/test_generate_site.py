@@ -221,6 +221,25 @@ class TestSiteFiles(unittest.TestCase):
             self.assertEqual((base / "docs" / "CNAME").read_text(), "famires.netaful.jp\n")
             self.assertTrue((base / "docs" / "items" / "dennys-dessert-sweet-potato-sundae.html").is_file())
 
+    def test_regular_items_are_recorded_but_not_shown(self):
+        # 定番は記録だけ先行し、サイトには出さない(2026-11-29 オーナー決定 (a))
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t)
+            (base / "data" / "products" / "bigboy").mkdir(parents=True)
+            (base / "docs").mkdir()
+            fair = item(chain="bigboy", pid="grand-fair", name="期間限定バーガー")
+            reg = item(chain="bigboy", pid="grand-reg", name="定番ハンバーグ",
+                       limited_kind="定番", fair="大俵ハンバーグ")
+            (base / "data" / "products" / "bigboy" / "a.json").write_text(json.dumps(fair, ensure_ascii=False), encoding="utf-8")
+            (base / "data" / "products" / "bigboy" / "b.json").write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
+            with mock.patch.object(G, "PRODUCTS", base / "data" / "products"), mock.patch.object(G, "DOCS", base / "docs"):
+                self.assertEqual(G.main(), 0)
+            self.assertTrue((base / "docs" / "items" / "bigboy-grand-fair.html").is_file())
+            self.assertFalse((base / "docs" / "items" / "bigboy-grand-reg.html").exists())
+            self.assertNotIn("定番ハンバーグ", (base / "docs" / "index.html").read_text(encoding="utf-8"))
+            self.assertNotIn("定番ハンバーグ", (base / "docs" / "search-index.json").read_text(encoding="utf-8"))
+            self.assertNotIn("grand-reg", (base / "docs" / "sitemap.xml").read_text(encoding="utf-8"))
+
 
 class TestAdsAndAnalytics(unittest.TestCase):
     def test_ads_ga_and_disclosure_from_config(self):
