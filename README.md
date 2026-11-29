@@ -82,6 +82,7 @@ python3 -m unittest discover -s tests       # 公式ページの最小限の写�
   （税込側は ¥ の後ろに空白が入る）なので、専用の `parse_price_yen_pair` で取る（共通の `parse_price_pair` は円表記用）。
 - **識別キー**: 商品詳細ページ（`/menu/fair/<フェアのディレクトリ>/<商品>.html`）のパス（`limited_sweets-roasted_sweet_potato_crepe2611`）。
   リンクが無い商品は「cocos＋正規化した商品名」のハッシュ。詳細ページのファイル名が変わると別商品になる（デニーズのリンク方式と同じ限界）。
+- **定番（2026-11-30から）**: グランドメニュー10カテゴリ（`/menu/grand/{hamburg,steak,pasta,pizza,plate,japanese,salad,set,dessert,drink}/`）と `/menu/lunch/`・`/menu/morning/`・`/menu/kids/`・`/menu/takeout/`・`/menu/dinner_course/` の計15ページを、フェアと同じ name/price の形式で読み、`limited_kind="定番"`・fair=ページの見出し（h1）で記録する（低アレルゲンメニュー `/menu/hypoallergenic/` は販売カテゴリではないので対象外）。開始日は付けない。表示は他チェーンと同じく記録だけ先行する。新規の定番は1回の巡回で `cocos_regular_max_new_per_run`（20）件からその回の新規フェア件数を引いた分まで。定番ページが増えたため、リクエスト上限は10→20に引き上げた（内訳：robots 1＋フェア 1＋定番 15＋ニュース 1＝18）。ページ単位の失敗は、その回は終了判定をしない。定番が1件も読めなかった回は、記録済みの定番を終了判定から守る。定番の識別キーは詳細ページのパスから `/menu/` を外したもの（例 `grand-hamburg-beefstew_foilpack2203`）で、フェア側の付け方とは別（既存のフェアのIDを変えないため）。「追加〜」等のトッピングはフェア側と同じく記録しない。
 - **開始日**: `/news/<年>/menu/`（お知らせのメニュー分類、1ページ目だけ）の見出しの「【11月19日(木)開始】」を、
   デニーズと同じ `find_launch` で ①商品名 ②「～」より前の商品名 ③フェア名 の順に照合できたときだけ使う
   （`launch_date_source` は `official_news` / `official_news_fair`）。一覧にリード文は無いので本文由来の照合は無い。
@@ -164,7 +165,7 @@ python3 -m unittest discover -s tests       # 公式ページの最小限の写�
 
 | 項目 | デニーズ | ジョナサン | ココス | ビッグボーイ | ジョイフル | ステーキのどん | ジョリーパスタ | 場所 |
 |---|---|---|---|---|---|---|---|---|
-| 1回の実行のリクエスト上限 `max_requests_per_run` | 25 | 5 | 10 | 20 | 35 | 15 | 15 | `config.json` |
+| 1回の実行のリクエスト上限 `max_requests_per_run` | 25 | 5 | 20 | 20 | 35 | 15 | 15 | `config.json` |
 | リクエスト間隔 `request_interval_seconds`（コードの下限は1秒） | 3秒 | 3秒 | 3秒 | 3秒 | 3秒 | 3秒 | 3秒 | `config.json` |
 | 歯止めの下限 `new_burst_min_by_chain` | 20 | 15 | 20 | 15 | 20 | 15 | 20 | `config.json` |
 | 歯止めの比率 `new_burst_ratio` | 0.6 | 0.6 | 0.6 | 0.6 | 0.6 | 0.6 | 0.6 | `config.json` |

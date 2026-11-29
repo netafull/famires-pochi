@@ -1084,6 +1084,55 @@ def crawl_cocos(getter, pending: dict, stats: dict, today: str | None = None) ->
         print(f"[warn] cocos 一覧取得失敗: {e}", file=sys.stderr)
         return
 
+    # 定番(2026-11-30から): グランドメニュー等のカテゴリページを同じ形式で読み、
+    # limited_kind="定番"・fair=ページの見出し(h1)で記録する。開始日は付けない。
+    # ページ単位の失敗は、その回は終了判定をしない(complete=False)。定番が1件も
+    # 読めなかった回は、記録済みの定番を終了判定の対象から外して守る。
+    saved = {p["product_id"]: p for p in load_chain_products(chain)}
+    new_fair = sum(1 for pid in entries if pid not in saved)
+    regular_cap = max(0, int(CONFIG.get("cocos_regular_max_new_per_run", 20)) - new_fair)
+    new_regular = 0
+    regular_items_total = 0
+    present_extra: set[str] = set()
+    try:
+        for path, fallback_name in parsers.COCOS_REGULAR_PAGES:
+            try:
+                if not robots.allowed(COCOS_BASE, path):
+                    print(f"[warn] cocos 定番ページ {path}: robots.txtでDisallow", file=sys.stderr)
+                    complete = False
+                    continue
+                raw = getter(chain, COCOS_BASE + path)
+                st["list_requests"] += 1
+                page = parsers.parse_cocos_menu_list(raw)
+            except BlockedError:
+                raise
+            except Exception as e:  # noqa: BLE001
+                print(f"[warn] cocos 定番ページ {path}: {e}", file=sys.stderr)
+                complete = False
+                continue
+            title = page["title"] or fallback_name
+            for it in page["items"]:
+                if any(w in it["name"] for w in exclude_words):
+                    continue  # フェア側と同じく「追加〜」等のトッピングは記録しない
+                regular_items_total += 1
+                if it["pid"] in entries:
+                    continue
+                if it["pid"] not in saved:
+                    new_regular += 1
+                    if new_regular > regular_cap:
+                        continue
+                entries[it["pid"]] = {
+                    "pid": it["pid"], "name": it["name"], "price": it["price"], "price_max": None,
+                    "price_excl_tax": it["price_excl_tax"], "fair": title,
+                    "official_url": COCOS_BASE + (it["link"] or path),
+                    "regular": True, "page_path": path,
+                }
+    except BlockedError as e:
+        run.block("list", e)
+        return
+    if not regular_items_total:
+        present_extra = {pid for pid, p in saved.items() if p.get("limited_kind") == "定番"}
+
     all_names = [e["name"] for e in entries.values()]
     news_path = f"/news/{today[:4]}/menu/"
 
@@ -1099,13 +1148,13 @@ def crawl_cocos(getter, pending: dict, stats: dict, today: str | None = None) ->
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
         p["fair"] = e["fair"]
-        p["limited_kind"] = "フェア"
+        p["limited_kind"] = "定番" if e.get("regular") else "フェア"
         p["price_excl_tax"] = e["price_excl_tax"]
         p["price_note"] = "税込。税抜は公式サイトの表示"
         set_initial_price(p, e["price"], None, today)
         p["official_url"] = e["official_url"]
         p["stores_note"] = COCOS_STORES_NOTE
-        p["source_list"] = ["www.cocos-jpn.co.jp" + parsers.COCOS_FAIR_PATH]
+        p["source_list"] = ["www.cocos-jpn.co.jp" + (e.get("page_path") or parsers.COCOS_FAIR_PATH)]
         return p
 
     def refresh(p, e):
@@ -1115,6 +1164,8 @@ def crawl_cocos(getter, pending: dict, stats: dict, today: str | None = None) ->
             p["official_url"] = e["official_url"]
 
     def enrich(p, e, is_new):
+        if e.get("regular"):
+            return  # 定番に開始日は付けない
         if not (needs_launch(p) and (is_new or int(p.get("launch_search_runs") or 0) < LAUNCH_SEARCH_RUNS_MAX)):
             return
         hit = find_launch(p["name"], news.get(), launch_ref(p), all_names)
@@ -1132,7 +1183,7 @@ def crawl_cocos(getter, pending: dict, stats: dict, today: str | None = None) ->
         else:
             p["launch_search_runs"] = int(p.get("launch_search_runs") or 0) + 1
 
-    run.finish(entries, complete, build, refresh, enrich)
+    run.finish(entries, complete, build, refresh, enrich, present_extra=present_extra or None)
 
 
 # ---------------------------------------------------------------------------
