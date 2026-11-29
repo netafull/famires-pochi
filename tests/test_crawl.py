@@ -539,8 +539,8 @@ class TestCocosCrawl(unittest.TestCase):
         with TempData():
             site = cocos_site()
             run_chain(crawl.crawl_cocos, site, "2026-11-23")
-            # robots.txt(403)・フェアページ・定番15ページ・ニュースの18リクエスト
-            self.assertEqual(len(site.calls), 18)
+            # robots.txt(403)・フェアページ・定番14ページ・ニュースの17リクエスト
+            self.assertEqual(len(site.calls), 17)
             self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["cocos"])
 
     def test_robots_txt_429_stays_blocked(self):
@@ -682,14 +682,27 @@ class TestCocosCrawl(unittest.TestCase):
             self.assertFalse(st["cocos"]["list_ok"])
             self.assertTrue(all(p["status"] == "on_sale" for p in crawl.load_chain_products("cocos")))
 
+    def test_recorded_regular_page_turning_empty_stops_end_judgment(self):
+        # 記録済みの定番があるページが1つだけ0件になった回は、崩れの疑いで終了判定をしない
+        with TempData():
+            regulars = {"/menu/grand/hamburg/": ("ハンバーグ", [
+                ("包み焼きハンバーグ", 890, 979, "/menu/grand/hamburg/beefstew_foilpack2203.html")])}
+            run_chain(crawl.crawl_cocos, cocos_site(regulars=regulars), "2026-11-23")
+            day2 = {"/menu/lunch/": ("ランチメニュー", [
+                ("ミニドリア＆パスタランチ", 890, 979, "/menu/lunch/lu_mini_doria_pasta_lunch2309.html")])}
+            _, st = run_chain(crawl.crawl_cocos, cocos_site(regulars=day2), "2026-11-24")
+            self.assertFalse(st["cocos"]["list_ok"])
+            p = helpers.prod("cocos", "grand-hamburg-beefstew_foilpack2203")
+            self.assertEqual((p["status"], p["missed_runs"]), ("on_sale", 0))
+
     def test_regular_ends_after_disappearing_from_its_page(self):
         with TempData():
             regulars = {"/menu/grand/hamburg/": ("ハンバーグ", [
                 ("包み焼きハンバーグ", 890, 979, "/menu/grand/hamburg/beefstew_foilpack2203.html")])}
             run_chain(crawl.crawl_cocos, cocos_site(regulars=regulars), "2026-11-23")
-            # ハンバーグのページからは消え、ランチにはまだ商品がある(定番側は生きている)
-            day2 = {"/menu/lunch/": ("ランチメニュー", [
-                ("ミニドリア＆パスタランチ", 890, 979, "/menu/lunch/lu_mini_doria_pasta_lunch2309.html")])}
+            # ハンバーグのページに別の商品は残ったまま、この商品だけが消えた
+            day2 = {"/menu/grand/hamburg/": ("ハンバーグ", [
+                ("チェダーチーズハンバーグ", 990, 1089, "/menu/grand/hamburg/cheddar2203.html")])}
             run_chain(crawl.crawl_cocos, cocos_site(regulars=day2), "2026-11-24")
             p = helpers.prod("cocos", "grand-hamburg-beefstew_foilpack2203")
             self.assertEqual((p["status"], p["missed_runs"]), ("on_sale", 1))

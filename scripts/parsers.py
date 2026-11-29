@@ -395,7 +395,8 @@ COCOS_REGULAR_PAGES = [
     ("/menu/grand/dessert/", "デザート"),
     ("/menu/grand/drink/", "ドリンク"),
     ("/menu/lunch/", "ランチメニュー"),
-    ("/menu/morning/", "モーニング"),
+    # /menu/morning/ は下位ページへのリンクだけで価格が無く、下位ページ(朝食バイキング等)も
+    # この形式ではないため対象外(2026-11-30確認)
     ("/menu/kids/", "キッズ"),
     ("/menu/takeout/", "テイクアウト"),
     ("/menu/dinner_course/", "ディナーコース"),
