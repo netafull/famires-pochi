@@ -1677,6 +1677,11 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
             "price_excl_tax": p["price_excl_tax"], "fair": fair,
             "official_url": p["official_url"],
         }
+        if saved.get(pid, {}).get("limited_kind") == "定番" \
+                and quoted_source(p["name"]) is not None:
+            # 定番として記録した商品が、フェア記事で「」で名前が挙がった=フェア商品だった。
+            # refresh で limited_kind を「フェア」に切り替える(記事より先にJSONに載った場合)
+            entries[pid]["promote"] = True
 
     # 定番(2026-11-30から): フェアの対象にならず、まだ記録していない商品を
     # limited_kind="定番"・fair=JSONのカテゴリ名で記録する。開始日は付けない。
@@ -1692,13 +1697,11 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
     new_fair = sum(1 for pid in targets if pid not in saved)
     regular_cap = max(0, int(CONFIG.get("jollypasta_regular_max_new_per_run", 20)) - new_fair)
     new_regular = 0
-    regular_candidates = 0
     for p in products:
         if not sweep_regulars:
             break
         if p["pid"] in targets or p["pid"] in saved or p["price"] is None:
             continue
-        regular_candidates += 1
         new_regular += 1
         if new_regular > regular_cap:
             continue
@@ -1708,8 +1711,9 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
             "official_url": p["official_url"], "regular": True,
         }
     present_extra: set[str] = set()
-    if not regular_candidates:
-        # 定番の候補が1件も無い回は、記録済みの定番を終了判定の対象から外して守る
+    if not any(p["price"] is not None and p["pid"] not in season_pids for p in products):
+        # 季節カテゴリの外の価格つき商品がJSONに1件も無い回は、JSONの定番側が崩れている疑い。
+        # 記録済みの定番を終了判定の対象から外して守る(ふだんの回は、消えた定番は通常どおり終了する)
         present_extra = {pid for pid, p in saved.items() if p.get("limited_kind") == "定番"}
 
     if not entries:
@@ -1728,11 +1732,15 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
         return p
 
     def refresh(p, e):
+        if e.get("promote") and p.get("limited_kind") == "定番":
+            p["limited_kind"] = "フェア"  # 定番として記録した後にフェア商品だと分かったら切り替える
         # 仮置きの「季節のおすすめ」では、保存済みの具体的なフェア名を上書きしない
         # (フェア記事が一覧・取得上限の範囲から落ちた回に、販売中の季節商品のフェア名が
-        # 正しい名前から仮置きに戻ってしまうのを防ぐ)
-        if e["fair"] and not (e["fair"] == JOLLYPASTA_SEASON
-                              and p.get("fair") not in (None, JOLLYPASTA_SEASON)):
+        # 正しい名前から仮置きに戻ってしまうのを防ぐ)。
+        # 定番のままの商品は、所属名(カテゴリ名)をフェア記事の名前に書き換えない
+        if p.get("limited_kind") != "定番" and e["fair"] and not (
+                e["fair"] == JOLLYPASTA_SEASON
+                and p.get("fair") not in (None, JOLLYPASTA_SEASON)):
             p["fair"] = e["fair"]
         if e["price_excl_tax"] is not None:
             p["price_excl_tax"] = e["price_excl_tax"]

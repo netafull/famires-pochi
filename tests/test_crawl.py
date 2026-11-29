@@ -1302,6 +1302,53 @@ class TestJollypastaCrawl(unittest.TestCase):
             self.assertEqual(ids("jollypasta"), ["season-r_oyster_ajillo", "season-r_oyster_butter",
                                                  "season-r_soup_oystercream"])
 
+    def test_regular_ends_after_disappearing_from_json(self):
+        # 定番がそろったあとは、JSONから消えた定番は通常どおり終了判定される
+        with TempData():
+            run_chain(crawl.crawl_jollypasta, jollypasta_site(), "2026-11-25")
+            menu2 = {k: list(v) for k, v in S.JOLLYPASTA_MENU.items()}
+            menu2["前菜"] = [r for r in menu2["前菜"] if "a_teiban" not in r["詳細URL"]]
+            run_chain(crawl.crawl_jollypasta, jollypasta_site(menu=menu2), "2026-11-26")
+            p = helpers.prod("jollypasta", "appetizer-a_teiban")
+            self.assertEqual((p["status"], p["missed_runs"]), ("on_sale", 1))
+            run_chain(crawl.crawl_jollypasta, jollypasta_site(menu=menu2), "2026-11-27")
+            p = helpers.prod("jollypasta", "appetizer-a_teiban")
+            self.assertEqual((p["status"], p["ended_observed_at"]), ("ended", "2026-11-27"))
+
+    def test_regular_protected_when_nonseason_json_is_empty(self):
+        # 季節カテゴリの外の商品がJSONから丸ごと消えた回は、定番を終了判定から守る
+        with TempData():
+            run_chain(crawl.crawl_jollypasta, jollypasta_site(), "2026-11-25")
+            menu2 = {"季節のおすすめ": list(S.JOLLYPASTA_MENU["季節のおすすめ"])}
+            run_chain(crawl.crawl_jollypasta, jollypasta_site(menu=menu2), "2026-11-26")
+            p = helpers.prod("jollypasta", "appetizer-a_teiban")
+            self.assertEqual((p["status"], p["missed_runs"]), ("on_sale", 0))
+
+    def test_regular_promoted_to_fair_when_quoted_later(self):
+        # 記事より先にJSONに載って定番として記録した商品が、後からフェア記事で
+        # 「」で名前が挙がったら、フェアに切り替わって開始日も付く
+        with TempData():
+            menu = {k: list(v) for k, v in S.JOLLYPASTA_MENU.items()}
+            menu["ドルチェ"] = menu["ドルチェ"] + [
+                {"名称": "パンナコッタ", "金額": "490円(税込539円)",
+                 "詳細URL": "/menu/dolce/d_panna_cotta.html", "カテゴリ": "ドルチェ"}]
+            site = jollypasta_site(menu=menu)
+            site.set(JP_APPLE, S.jollypasta_news_article(
+                date="2026.11.04", title="11月10日(火)「リンゴのドルチェフェア」が始まります！",
+                body="11月10日（火）より「リンゴのドルチェフェア」がスタート！"
+                     "定番のパンナコッタも一緒にお楽しみいただけます。"))
+            run_chain(crawl.crawl_jollypasta, site, "2026-11-25")
+            p = helpers.prod("jollypasta", "dolce-d_panna_cotta")
+            self.assertEqual((p["limited_kind"], p["fair"]), ("定番", "ドルチェ"))
+            site.set(JP_APPLE, S.jollypasta_news_article(
+                date="2026.11.04", title="11月10日(火)「リンゴのドルチェフェア」が始まります！",
+                body="11月10日（火）より「リンゴのドルチェフェア」がスタート！"
+                     "★「パンナコッタ」も対象です。"))
+            run_chain(crawl.crawl_jollypasta, site, "2026-11-26")
+            p = helpers.prod("jollypasta", "dolce-d_panna_cotta")
+            self.assertEqual((p["limited_kind"], p["fair"]), ("フェア", "リンゴのドルチェフェア"))
+            self.assertEqual(p["launch_date"], "2026-11-10")
+
     def test_regular_new_items_are_capped_per_run(self):
         with TempData():
             menu = {k: list(v) for k, v in S.JOLLYPASTA_MENU.items()}
