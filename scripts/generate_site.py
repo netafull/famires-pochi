@@ -183,6 +183,9 @@ def has_asset(name: str) -> bool:
 
 
 def load_all_products() -> list[dict]:
+    """サイトに出す商品を読む。定番(limited_kind="定番")は記録だけ先行し、表示は全チェーンが
+    そろってからまとめて決めるため、ここで外す(2026-11-29 オーナー決定)。
+    表示を始めるときは、このフィルタを外せば一覧・商品ページ・検索・サイトマップにそのまま出る。"""
     items = []
     for chain in CHAIN_NAME:
         d = PRODUCTS / chain
@@ -190,9 +193,12 @@ def load_all_products() -> list[dict]:
             continue
         for f in sorted(d.glob("*.json")):
             try:
-                items.append(json.loads(f.read_text(encoding="utf-8")))
+                item = json.loads(f.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
                 continue
+            if item.get("limited_kind") == "定番":
+                continue
+            items.append(item)
     return items
 
 

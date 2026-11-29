@@ -712,9 +712,10 @@ class TestBigboyCrawl(unittest.TestCase):
         site.set(B_NEWS6555, S.bigboy_news_article())
         with TempData():
             run_chain(crawl.crawl_bigboy, site, "2026-11-23")
-            self.assertEqual(len(ids("bigboy")), 18)  # フェア3件+定番15件(上限=歯止めの下限と同数)
+            # フェア3件(全て新規)+定番12件(上限15-新規フェア3)
+            self.assertEqual(len(ids("bigboy")), 15)
             run_chain(crawl.crawl_bigboy, site, "2026-11-24")
-            self.assertEqual(len(ids("bigboy")), 28)  # 残りの定番10件が入る
+            self.assertEqual(len(ids("bigboy")), 28)  # 残りの定番13件が入る
 
     def test_news_failure_does_not_stop_recording(self):
         with TempData():

@@ -867,7 +867,8 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
     「一覧が不完全(構造変更の疑い)」として終了判定をしない。
     定番(2026-11-29から): 同じページの他の欄(トッピング・各種厳選バーを除く)も同じ形式で読み、
     limited_kind="定番"・fair=欄の名前で記録する。開始日は付けない。初回導入の歯止めとして、
-    新規の定番は1回の巡回で bigboy_regular_max_new_per_run 件までだけ記録する。
+    新規の定番は1回の巡回で bigboy_regular_max_new_per_run 件からその回の新規フェア件数を
+    引いた分までだけ記録する(新規の合計が歯止めの下限を超えないようにするため)。
     開始日はフェア情報(/fair/)から辿れるニュース記事(掲載日つき)の見出し・本文を、商品名で
     照合できたときだけ使う(年は記事の掲載日から補う。find_launch が持つ)。フェア記事は商品名を
     列挙しないことが多いので、取れない商品は記録開始日になる。"""
@@ -911,7 +912,11 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
                   file=sys.stderr)
             present_extra |= {p["product_id"] for p in load_chain_products(chain)
                               if p.get("limited_kind") == "定番"}
-        regular_cap = int(CONFIG.get("bigboy_regular_max_new_per_run", 20))
+        # 上限は「その回の新規フェア件数」を引いた分にする。新規フェアと新規の定番の合計が
+        # 歯止めの下限(15)を超えると、初日に新しいフェアが出ただけで歯止めがかかり、
+        # 翌日以降も新規フェアが残り続けて毎日かかり続けるため(モルのレビュー指摘、2026-11-29)
+        new_fair = sum(1 for e in entries.values() if load_product(chain, e["pid"]) is None)
+        regular_cap = max(0, int(CONFIG.get("bigboy_regular_max_new_per_run", 15)) - new_fair)
         new_regular = 0
         for sec in regular_sections:
             for it in sec["items"]:
