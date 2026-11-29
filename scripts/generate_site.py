@@ -1008,14 +1008,14 @@ def render_archive_index(items: list[dict]) -> str:
 <div class="monthlist">
 {rows}
 </div>"""
-    return page_shell("終了した期間限定メニュー", f"販売が終わった{CHAIN_LIST_TEXT}の期間限定メニューを、販売開始月ごとにまとめたアーカイブ",
+    return page_shell("終了した期間限定メニュー", f"販売が終わった{CHAIN_LIST_TEXT}の期間限定メニューを、販売開始月ごとにまとめたアーカイブ。終了日は{ENDED_NOTE}です。",
                        body, CONFIG.get("site_url", "") + "archive/")
 
 
 def render_chains_top() -> str:
     links = "\n".join(f'<a href="/chains/{c["slug"]}/">{esc(c["name"])}</a>' for c in CHAINS)
     body = f'<h1 class="pt">チェーン一覧</h1><div class="chainlist">{links}</div>'
-    return page_shell("チェーン一覧", f"{CHAIN_LIST_TEXT}の期間限定メニュー一覧", body,
+    return page_shell("チェーン一覧", f"{CHAIN_LIST_TEXT}の{len(CHAINS)}チェーンについて、期間限定メニューを商品名・価格・販売開始日とともにチェーン別に記録しています。", body,
                        CONFIG.get("site_url", "") + "chains/")
 
 
@@ -1262,8 +1262,10 @@ def chain_seo(chain: dict, chain_items: list[dict]) -> tuple[str, str]:
     for n in (3, 2, 1):
         names = "」「".join(newest[:n])
         desc = f"{head}最近の新商品は「{names}」など。{tail}"
-        if len(desc) <= 120:
+        if len(desc) <= 110:
             break
+    else:
+        desc = f"{head}{tail}"  # 商品名1つでも110字を超えるときは名前を出さない
     return title, desc
 
 
@@ -1477,7 +1479,7 @@ def main() -> int:
         mdir.mkdir(parents=True, exist_ok=True)
         label = f"{m[:4]}年{int(m[5:7])}月に始まった期間限定メニュー"
         page = render_grid_page(
-            label, f"{m[:4]}年{int(m[5:7])}月に販売が始まり、すでに終了した{CHAIN_LIST_TEXT}の期間限定メニュー一覧",
+            label, f"{m[:4]}年{int(m[5:7])}月に販売が始まり、すでに終了した{CHAIN_LIST_TEXT}の期間限定メニュー一覧。終了日は{ENDED_NOTE}です。",
             month_items, CONFIG.get("site_url", "") + f"archive/{m}/", show_filters=True,
         )
         (mdir / "index.html").write_text(page, encoding="utf-8")
