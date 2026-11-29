@@ -1,0 +1,51 @@
+{
+ "chain": "bigboy",
+ "product_id": "grand-d50499079b",
+ "name": "大俵ハンバーグ＆カットステーキ",
+ "category": null,
+ "fair": "大俵ハンバーグコンボ",
+ "price": 1969,
+ "price_excl_tax": 1790,
+ "price_max": 2365,
+ "price_note": "税込。税抜は公式サイトの表示",
+ "price_variants": [
+  {
+   "label": "大俵150g、カットステーキ80g",
+   "price": 1969
+  },
+  {
+   "label": "大俵200g、カットステーキ80g",
+   "price": 2145
+  },
+  {
+   "label": "大俵250g、カットステーキ80g",
+   "price": 2365
+  }
+ ],
+ "launch_date": null,
+ "launch_date_source": null,
+ "news_title": null,
+ "news_url": null,
+ "news_date": null,
+ "listed_at": null,
+ "planned_end_text": null,
+ "limited_kind": "定番",
+ "stores_note": "一部店舗では販売内容や価格が異なります",
+ "official_url": "https://www.bigboyjapan.co.jp/menu/grand/",
+ "first_seen_at": "2026-11-30T07:15:32+09:00",
+ "last_seen_at": "2026-11-30",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-11-30",
+   "price": 1969,
+   "price_max": 2365
+  }
+ ],
+ "launch_search_runs": 0,
+ "source_list": [
+  "www.bigboyjapan.co.jp/menu/grand/"
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "chain": "bigboy",
+ "product_id": "grand-ccd2b86f54",
+ "name": "大俵ハンバーグ＆エビフライ",
+ "category": null,
+ "fair": "大俵ハンバーグ",
+ "price": 1529,
+ "price_excl_tax": 1390,
+ "price_max": 1925,
+ "price_note": "税込。税抜は公式サイトの表示",
+ "price_variants": [
+  {
+   "label": "150g",
+   "price": 1529
+  },
+  {
+   "label": "200g",
+   "price": 1705
+  },
+  {
+   "label": "250g",
+   "price": 1925
+  }
+ ],
+ "launch_date": null,
+ "launch_date_source": null,
+ "news_title": null,
+ "news_url": null,
+ "news_date": null,
+ "listed_at": null,
+ "planned_end_text": null,
+ "limited_kind": "定番",
+ "stores_note": "一部店舗では販売内容や価格が異なります",
+ "official_url": "https://www.bigboyjapan.co.jp/menu/grand/",
+ "first_seen_at": "2026-11-30T07:15:32+09:00",
+ "last_seen_at": "2026-11-30",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-11-30",
+   "price": 1529,
+   "price_max": 1925
+  }
+ ],
+ "launch_search_runs": 0,
+ "source_list": [
+  "www.bigboyjapan.co.jp/menu/grand/"
+ ]
+}
