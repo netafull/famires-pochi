@@ -638,7 +638,7 @@ class TestBigboyCrawl(unittest.TestCase):
             site = bigboy_site()
             _, st = run_chain(crawl.crawl_bigboy, site, "2026-11-23")
             self.assertTrue(st["bigboy"]["list_ok"])
-            self.assertEqual(len(ids("bigboy")), 3)
+            self.assertEqual(len(ids("bigboy")), 4)  # フェア3件+定番1件(大俵ハンバーグ欄)
             p = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "牡蠣フライ＆大俵ハンバーグ"][0]
             self.assertEqual((p["price"], p["price_max"], p["price_excl_tax"]), (1639, 2035, 1490))
             self.assertEqual(p["price_variants"],
@@ -681,15 +681,47 @@ class TestBigboyCrawl(unittest.TestCase):
         with TempData():
             run_chain(crawl.crawl_bigboy, bigboy_site(article=article), "2026-11-23")
             prods = crawl.load_chain_products("bigboy")
-            self.assertEqual(len(prods), 3)
+            self.assertEqual(len(prods), 4)  # フェア3件+定番1件
             self.assertTrue(all(p["launch_date"] is None for p in prods))
+
+    def test_regular_recorded_as_teiban_with_section_name(self):
+        with TempData():
+            run_chain(crawl.crawl_bigboy, bigboy_site(), "2026-11-23")
+            reg = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "定番ハンバーグ"][0]
+            self.assertEqual(reg["limited_kind"], "定番")
+            self.assertEqual(reg["fair"], "大俵ハンバーグ")
+            self.assertEqual(reg["price"], 1089)
+            self.assertIsNone(reg["launch_date"])
+
+    def test_regular_never_gets_launch_date_from_news(self):
+        # 定番の名前と開始日を含む記事があっても、定番には開始日を付けない
+        article = S.bigboy_news_article(
+            body="「ビッグボーイ」では、10月20日（火）より「定番ハンバーグ」を販売します。")
+        with TempData():
+            run_chain(crawl.crawl_bigboy, bigboy_site(article=article), "2026-11-23")
+            reg = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "定番ハンバーグ"][0]
+            self.assertIsNone(reg["launch_date"])
+            self.assertIsNone(reg["launch_date_source"])
+
+    def test_regular_new_items_are_capped_per_run(self):
+        many = [(f"定番{i}", [("", 900, 990)]) for i in range(25)]
+        site = FakeSite()
+        site.set(BIGBOY + "/robots.txt", NotFoundError("404"))
+        site.set(B_MENU, S.bigboy_grand_menu(regular_items=many))
+        site.set(B_FAIR, S.bigboy_fair_list())
+        site.set(B_NEWS6555, S.bigboy_news_article())
+        with TempData():
+            run_chain(crawl.crawl_bigboy, site, "2026-11-23")
+            self.assertEqual(len(ids("bigboy")), 18)  # フェア3件+定番15件(上限=歯止めの下限と同数)
+            run_chain(crawl.crawl_bigboy, site, "2026-11-24")
+            self.assertEqual(len(ids("bigboy")), 28)  # 残りの定番10件が入る
 
     def test_news_failure_does_not_stop_recording(self):
         with TempData():
             site = bigboy_site()
             site.set(B_FAIR, RuntimeError("timeout"))
             _, st = run_chain(crawl.crawl_bigboy, site, "2026-11-23")
-            self.assertEqual(len(ids("bigboy")), 3)
+            self.assertEqual(len(ids("bigboy")), 4)
             self.assertTrue(st["bigboy"]["list_ok"])
             self.assertTrue(all(p["launch_date"] is None for p in crawl.load_chain_products("bigboy")))
 
