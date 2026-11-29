@@ -116,7 +116,7 @@
   "bigboy": 20,
   "joyfull": 35
 ,
-  "steakdon": 10,
+  "steakdon": 15,
   "jollypasta": 15
  },
  "new_burst_min": 15,
@@ -134,6 +134,7 @@
  "bigboy_news_max_articles": 8,
  "bigboy_regular_max_new_per_run": 15,
  "joyfull_regular_max_new_per_run": 20,
+ "steakdon_regular_max_new_per_run": 15,
  "jollypasta_news_max_articles": 6,
  "jonathan_max_pages": 3,
  "jonathan_skip_slugs": [

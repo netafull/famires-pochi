@@ -1336,12 +1336,17 @@ def crawl_steakdon(getter, pending: dict, stats: dict, today: str | None = None)
     「一覧が不完全(構造変更の疑い)」として終了判定をしない。
     開始日は /news.html の見出しを商品名で照合できたときだけ使う(フェア名は商品ごとに
     一覧へ載らないため、フェア名での照合はしない)。取れなければ記録開始日。
-    終了はカテゴリページからの消失で判定する(共通エンジン)。"""
+    終了はカテゴリページからの消失で判定する(共通エンジン)。
+    定番(2026-11-29から): 他のカテゴリページ(STEAKDON_REGULAR_CATEGORY_IDS)も同じ形式で読み、
+    limited_kind="定番"・fair=カテゴリページの見出しで記録する。開始日は付けない。
+    表示はビッグボーイ・ジョイフルと同じく記録だけ先行する。"""
     chain = "steakdon"
     run = Run(chain, pending, stats, today)
     st, today, now = run.st, run.today, run.now
     robots = Robots(getter, chain, st)
     entries: dict[str, dict] = {}
+    present_extra: set[str] = set()
+    regular_ok = True
     skipped = 0
     try:
         if not robots.allowed(STEAKDON_BASE, parsers.STEAKDON_FAIR_LIST_PATH):
@@ -1368,6 +1373,62 @@ def crawl_steakdon(getter, pending: dict, stats: dict, today: str | None = None)
                 "price_excl_tax": it["price_excl_tax"], "price_variants": it["price_variants"],
                 "fair": page["title"], "official_url": STEAKDON_BASE + it["link"], "note": it["note"],
             }
+        # 定番(2026-11-29から): 他のカテゴリページも同じ形式で読む。カテゴリ単位で失敗・
+        # 読み飛ばしがある回は、その回は終了判定をしない。新規の定番は、新規フェアとの合計が
+        # 歯止めの下限を超えないよう、上限からその回の新規フェア件数を引いた分まで(他チェーンと同じ)。
+        recorded_ids = {p["product_id"] for p in load_chain_products(chain)}
+        new_fair = sum(1 for e in entries.values() if load_product(chain, e["pid"]) is None)
+        regular_cap = max(0, int(CONFIG.get("steakdon_regular_max_new_per_run", 15)) - new_fair)
+        new_regular = 0
+        regular_items_total = 0
+        for cid in parsers.STEAKDON_REGULAR_CATEGORY_IDS:
+            path = f"/fmenu_list.html?fmenu_categ_id={cid}"
+            try:
+                if not robots.allowed(STEAKDON_BASE, path):
+                    print(f"[warn] steakdon: robots.txtで定番カテゴリ{cid}がDisallow", file=sys.stderr)
+                    regular_ok = False
+                    continue
+                rhtml = getter(chain, STEAKDON_BASE + path)
+                st["list_requests"] += 1
+                rpage = parsers.parse_steakdon_fair_list(rhtml)
+            except BlockedError:
+                raise
+            except Exception as e:  # noqa: BLE001  カテゴリ単位の失敗は終了判定を止めて続行
+                print(f"[warn] steakdon 定番カテゴリ{cid}: {e}", file=sys.stderr)
+                regular_ok = False
+                continue
+            if rpage["skipped"]:
+                # 読めない商品が「記録済み」のものなら、消えたのと区別がつかないので終了判定を止める。
+                # 記録したことのない商品(価格表示自体が無いドレッシング等)は、記録の対象外として扱う
+                if any(pid in recorded_ids for pid in rpage["skipped_ids"]):
+                    print(f"[warn] steakdon 定番カテゴリ{cid}: 記録済みの商品が読めなくなっている"
+                          "(この回は終了判定をしない)", file=sys.stderr)
+                    regular_ok = False
+                else:
+                    print(f"[warn] steakdon 定番カテゴリ{cid}: 名前・価格が読めない商品が"
+                          f"{rpage['skipped']}件ある(未記録のものだけなので記録対象外として続行)",
+                          file=sys.stderr)
+            regular_items_total += len(rpage["items"])
+            for it in rpage["items"]:
+                if it["pid"] in entries:
+                    continue
+                entry = {
+                    "pid": it["pid"], "name": it["name"], "price": it["price"], "price_max": it["price_max"],
+                    "price_excl_tax": it["price_excl_tax"], "price_variants": it["price_variants"],
+                    "fair": rpage["title"], "official_url": STEAKDON_BASE + it["link"], "note": it["note"],
+                    "regular": True, "source": f"www.steak-don.jp{path}",
+                }
+                if load_product(chain, it["pid"]) is None:
+                    new_regular += 1
+                    if new_regular > regular_cap:
+                        present_extra.add(it["pid"])
+                        continue
+                entries[it["pid"]] = entry
+        if not regular_items_total:
+            # 定番が1件も読めない回は、記録済みの定番を終了判定の対象から外して守る
+            print("[warn] steakdon: 定番が1件も取れない(この回は定番の終了判定をしない)", file=sys.stderr)
+            present_extra |= {p["product_id"] for p in load_chain_products(chain)
+                              if p.get("limited_kind") == "定番"}
     except BlockedError as e:
         run.block("list", e)
         return
@@ -1389,14 +1450,14 @@ def crawl_steakdon(getter, pending: dict, stats: dict, today: str | None = None)
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
         p["fair"] = e["fair"]
-        p["limited_kind"] = "フェア"
+        p["limited_kind"] = "定番" if e.get("regular") else "フェア"
         p["price_excl_tax"] = e["price_excl_tax"]
         p["price_note"] = "税込。税抜は公式サイトの表示"
         p["price_variants"] = e["price_variants"]
         set_initial_price(p, e["price"], e["price_max"], today)
         p["official_url"] = e["official_url"]
         p["stores_note"] = e["note"]
-        p["source_list"] = ["www.steak-don.jp" + parsers.STEAKDON_FAIR_LIST_PATH]
+        p["source_list"] = [e.get("source") or "www.steak-don.jp" + parsers.STEAKDON_FAIR_LIST_PATH]
         return p
 
     def refresh(p, e):
@@ -1408,6 +1469,8 @@ def crawl_steakdon(getter, pending: dict, stats: dict, today: str | None = None)
             p["official_url"] = e["official_url"]
 
     def enrich(p, e, is_new):
+        if e.get("regular"):
+            return  # 定番に開始日は付けない
         if not (needs_launch(p) and (is_new or int(p.get("launch_search_runs") or 0) < LAUNCH_SEARCH_RUNS_MAX)):
             return
         hit = find_launch(p["name"], news.get(), launch_ref(p), all_names)
@@ -1416,7 +1479,8 @@ def crawl_steakdon(getter, pending: dict, stats: dict, today: str | None = None)
         else:
             p["launch_search_runs"] = int(p.get("launch_search_runs") or 0) + 1
 
-    run.finish(entries, skipped == 0, build, refresh, enrich)
+    run.finish(entries, skipped == 0 and regular_ok, build, refresh, enrich,
+               present_extra=present_extra or None)
 
 
 # ---------------------------------------------------------------------------
