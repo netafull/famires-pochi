@@ -190,7 +190,7 @@ JOYFULL_FAIRS = {602: "「ジョイフル×テスト」コラボメニュー", 5
 JOYFULL_NEWS = [(99, "2026.10.02", "【ジョイフル】「世界の山ちゃんフェア」2026年10月13日（火）15時より販売開始!!")]
 
 
-def joyfull_site(items=JOYFULL_ITEMS, fairs=None, news=JOYFULL_NEWS):
+def joyfull_site(items=JOYFULL_ITEMS, fairs=None, news=JOYFULL_NEWS, regular=None):
     fairs = JOYFULL_FAIRS if fairs is None else fairs
     s = FakeSite()
     s.set(JOYFULL + "/robots.txt", "User-agent: *\nDisallow:\n")
@@ -199,6 +199,11 @@ def joyfull_site(items=JOYFULL_ITEMS, fairs=None, news=JOYFULL_NEWS):
         if pid in fairs:
             s.set(JOYFULL + f"/menu/{pid}", S.joyfull_detail(fairs[pid], name))
     s.set(JF_NEWS, S.joyfull_news(news))
+    # 定番カテゴリ: regular は {category数値: [(数値ID, 名前, 税抜, 税込)]}。渡されなければ全カテゴリ空。
+    regular = regular or {}
+    for cid, cname in crawl.parsers.JOYFULL_REGULAR_CATEGORIES:
+        s.set(JOYFULL + f"/menu?category={cid}",
+              S.joyfull_list(regular.get(cid, ()), title=cname))
     return s
 
 
@@ -224,7 +229,7 @@ class TestConfig(unittest.TestCase):
     def test_limits_and_thresholds_from_the_brief(self):
         cfg = crawl.CONFIG
         self.assertEqual(sorted(c["slug"] for c in cfg["chains"]), ["bigboy", "cocos", "dennys", "jollypasta", "jonathan", "joyfull", "steakdon"])
-        self.assertEqual(cfg["max_requests_per_run"], {"dennys": 25, "jonathan": 5, "cocos": 10, "bigboy": 20, "joyfull": 25, "steakdon": 10, "jollypasta": 15})
+        self.assertEqual(cfg["max_requests_per_run"], {"dennys": 25, "jonathan": 5, "cocos": 10, "bigboy": 20, "joyfull": 35, "steakdon": 10, "jollypasta": 15})
         self.assertEqual(cfg["new_burst_min_by_chain"], {"dennys": 20, "jonathan": 15, "cocos": 20, "bigboy": 15, "joyfull": 20, "steakdon": 15, "jollypasta": 20})
         self.assertEqual(cfg["new_burst_ratio"], 0.6)
         for c in ("dennys", "jonathan", "cocos", "bigboy", "joyfull", "steakdon", "jollypasta"):
@@ -817,9 +822,56 @@ class TestJoyfullCrawl(unittest.TestCase):
         with TempData():
             site = joyfull_site()
             run_chain(crawl.crawl_joyfull, site, "2026-11-23")
-            # robots・一覧・詳細3・news1
-            self.assertEqual(len(site.calls), 6)
+            # robots・一覧・詳細3・news1・定番カテゴリ一覧7
+            self.assertEqual(len(site.calls), 13)
             self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["joyfull"])
+
+    def test_regular_recorded_as_teiban_without_detail_fetch(self):
+        with TempData():
+            site = joyfull_site(regular={17: [(801, "定番ハンバーグ", 900, 990)],
+                                         5: [(901, "テイクアウト弁当", 800, 880)]})
+            run_chain(crawl.crawl_joyfull, site, "2026-11-23")
+            self.assertEqual(len(ids("joyfull")), 5)  # フェア3件+定番2件
+            p = helpers.prod("joyfull", "801")
+            self.assertEqual(p["limited_kind"], "定番")
+            self.assertEqual(p["fair"], "グランドメニュー")
+            self.assertEqual(p["price"], 990)
+            self.assertIsNone(p["launch_date"])
+            self.assertEqual(p["source_list"], ["www.joyfull.co.jp/menu?category=17"])
+            self.assertEqual(helpers.prod("joyfull", "901")["fair"], "テイクアウトメニュー")
+            # 定番の商品ページは取りに行かない
+            self.assertNotIn(JOYFULL + "/menu/801", site.calls)
+
+    def test_regular_dedup_first_category_wins(self):
+        with TempData():
+            run_chain(crawl.crawl_joyfull,
+                      joyfull_site(regular={17: [(801, "定番ハンバーグ", 900, 990)],
+                                            13: [(801, "定番ハンバーグ", 950, 1045)]}),
+                      "2026-11-23")
+            p = helpers.prod("joyfull", "801")
+            self.assertEqual(p["fair"], "グランドメニュー")
+            self.assertEqual(p["price"], 990)
+
+    def test_regular_new_items_are_capped_per_run(self):
+        many = [(800 + i, f"定番{i}", 900, 990) for i in range(25)]
+        with TempData():
+            site = joyfull_site(regular={17: many})
+            run_chain(crawl.crawl_joyfull, site, "2026-11-23")
+            # フェア3件(全て新規)+定番17件(上限20-新規フェア3)
+            self.assertEqual(len(ids("joyfull")), 20)
+            run_chain(crawl.crawl_joyfull, site, "2026-11-24")
+            self.assertEqual(len(ids("joyfull")), 28)  # 残りの定番8件が入る
+
+    def test_regular_category_failure_blocks_end_judgment(self):
+        with TempData():
+            run_chain(crawl.crawl_joyfull,
+                      joyfull_site(regular={17: [(801, "定番ハンバーグ", 900, 990)]}), "2026-11-23")
+            broken = joyfull_site(regular={17: [(801, "定番ハンバーグ", 900, 990)]})
+            broken.set(JOYFULL + "/menu?category=17", RuntimeError("timeout"))
+            for d in ("2026-11-24", "2026-11-25"):
+                _, st = run_chain(crawl.crawl_joyfull, broken, d)
+                self.assertFalse(st["joyfull"]["list_ok"])
+            self.assertEqual(helpers.prod("joyfull", "801")["status"], "on_sale")
 
     def test_ended_after_two_misses_and_price_change(self):
         with TempData():
@@ -866,8 +918,8 @@ class TestJoyfullCrawl(unittest.TestCase):
             self.assertTrue(st["joyfull"]["list_ok"])
             for pid in ("502", "527", "602"):
                 self.assertNotIn(JOYFULL + f"/menu/{pid}", site.calls)
-            # 2回目は robots・一覧(newsは開始日が全件そろっているので呼ばれない)だけ
-            self.assertLessEqual(len(site.calls), 3)
+            # 2回目は robots・一覧・定番カテゴリ一覧7(newsは開始日が全件そろっているので呼ばれない)だけ
+            self.assertLessEqual(len(site.calls), 10)
 
     def test_declared_count_mismatch_is_incomplete(self):
         with TempData():

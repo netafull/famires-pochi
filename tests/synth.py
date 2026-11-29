@@ -173,8 +173,8 @@ def bigboy_news_article(date: str = "2026/10/14",
             f'<p class="post_icon icon_fair">フェア情報</p><p class="item">{title}</p></div>'
             f'<p class="item_detail"><p>{body}</p></p>'
             f'</li></ul></section></body></html>')
-def joyfull_list(items=(), declared=None, commented: str = "") -> str:
-    """items: [(数値ID, 名前, 税抜, 税込)]。公式の一覧(季節・期間限定)の最小の写し。"""
+def joyfull_list(items=(), declared=None, commented: str = "", title: str = "季節・期間限定") -> str:
+    """items: [(数値ID, 名前, 税抜, 税込)]。公式の一覧の最小の写し。title は一覧の見出し(カテゴリ名)。"""
     if declared is None:
         declared = len(items)
     cards = ""
@@ -195,7 +195,7 @@ def joyfull_list(items=(), declared=None, commented: str = "") -> str:
         </li>
 """
     return f"""<html><body><main>
-<h2 class="sec-title">季節・期間限定</h2>
+<h2 class="sec-title">{title}</h2>
 <span class="result-count">該当件数 <span class="count">{declared}</span>件</span>
 <ul class="menu-grid grid-row-middle">
 {cards}</ul>
