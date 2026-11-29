@@ -31,6 +31,22 @@ def dennys_fair(title: str, items=(), sets=(), commented: str = "") -> str:
 </body></html>"""
 
 
+def dennys_grand(title: str, items=()) -> str:
+    """グランドページ: <h1 class="label"> + <h2 class="menu-title">名前<span class="menu-price">価格</span></h2>。
+    items: [(名前HTML, 税抜, 税込, 詳細ページへの相対パス or None)]"""
+    boxes = ""
+    for name, ex, inc, link in items:
+        h2 = (f'<h2 class="menu-title">{name}'
+              f'<span class="menu-price">{ex:,}円（税込{inc:,}円）</span></h2>')
+        if link:
+            boxes += f'<section class="mc-inner"><a class="mc-linkarea" href="{link}"><div class="mc-txt">{h2}</div></a></section>\n'
+        else:
+            boxes += f'<div class="mcsi-txt">{h2}</div>\n'
+    return f"""<html><body><h1 class="label">{title}</h1>
+{boxes}
+</body></html>"""
+
+
 def dennys_news(entries=()) -> str:
     """entries: [(日付 2026/10/14, 見出し, リード文)]"""
     out = ""

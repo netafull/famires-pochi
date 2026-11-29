@@ -54,13 +54,16 @@ NEWS = [("2026/10/14", "「蜜いものザ・サンデー」&初登場「蜜い�
         ("2026/10/1", "デニーズ×飯田商店 監修の新境地！ 10月14日（水）スタート", "リード")]
 
 
-def dennys_site(oimo=OIMO_ITEMS, collab=COLLAB_ITEMS, news=NEWS, fairs=None):
+def dennys_site(oimo=OIMO_ITEMS, collab=COLLAB_ITEMS, news=NEWS, fairs=None, regulars=None):
     s = FakeSite()
     s.set(DENNYS + "/robots.txt", NotFoundError("404"))
     s.set(D_MENU, S.dennys_menu(fairs) if fairs else S.dennys_menu())
     s.set(D_OIMO, S.dennys_fair("蜜いもデザート", oimo))
     s.set(D_COLLAB, S.dennys_fair("飯田商店監修「味噌らぁ麺」", collab))
     s.set(D_NEWS, S.dennys_news(news))
+    for path, name in crawl.parsers.DENNYS_REGULAR_PAGES:
+        title, items = (regulars or {}).get(path, (name, []))
+        s.set(DENNYS + path, S.dennys_grand(title, items))
     return s
 
 
@@ -180,13 +183,16 @@ NEWS = [("2026/10/14", "「蜜いものザ・サンデー」&初登場「蜜い�
         ("2026/10/1", "デニーズ×飯田商店 監修の新境地！ 10月14日（水）スタート", "リード")]
 
 
-def dennys_site(oimo=OIMO_ITEMS, collab=COLLAB_ITEMS, news=NEWS, fairs=None):
+def dennys_site(oimo=OIMO_ITEMS, collab=COLLAB_ITEMS, news=NEWS, fairs=None, regulars=None):
     s = FakeSite()
     s.set(DENNYS + "/robots.txt", NotFoundError("404"))
     s.set(D_MENU, S.dennys_menu(fairs) if fairs else S.dennys_menu())
     s.set(D_OIMO, S.dennys_fair("蜜いもデザート", oimo))
     s.set(D_COLLAB, S.dennys_fair("飯田商店監修「味噌らぁ麺」", collab))
     s.set(D_NEWS, S.dennys_news(news))
+    for path, name in crawl.parsers.DENNYS_REGULAR_PAGES:
+        title, items = (regulars or {}).get(path, (name, []))
+        s.set(DENNYS + path, S.dennys_grand(title, items))
     return s
 
 
@@ -301,7 +307,8 @@ class TestDennysCrawl(unittest.TestCase):
             site = dennys_site()
             run_chain(crawl.crawl_dennys, site, "2026-11-23")
             self.assertEqual(site.count("dennys.jp"), len(site.calls))
-            self.assertLessEqual(len(site.calls), 8)  # robots + menu + fair 2 + news 1
+            self.assertLessEqual(len(site.calls), 18)  # robots + menu + fair 2 + 定番 13 + news 1
+            self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["dennys"])
             # ページ名が変わっても /menu/ から辿り直す
             s2 = dennys_site(fairs=[("/menu/winter2027/", "冬のフェア")])
             s2.set(DENNYS + "/menu/winter2027/", S.dennys_fair("冬のフェア", [("冬の新作", 500, 550, None)]))
@@ -427,6 +434,42 @@ class TestDennysCrawl(unittest.TestCase):
             self.assertEqual(pend["dennys"]["_suspected_restructure"]["threshold"], 20)
             self.assertEqual(len(ids("dennys")), 15)
             self.assertTrue(all(p["status"] == "on_sale" and p["missed_runs"] == 0 for p in crawl.load_chain_products("dennys")))
+
+    def test_regular_items_recorded_as_regular(self):
+        with TempData():
+            regulars = {"/menu/hamburg/": ("ハンバーグ", [
+                            ("おろしハンバーグ", 900, 990, "oroshi-hamburg/"),
+                            ("ガーリックハンバーグ", 950, 1045, None)]),
+                        "/menu/side/": ("サイドメニュー", [
+                            ("おろしハンバーグ", 900, 990, None)])}  # 同じ商品は最初のページの所属
+            run_chain(crawl.crawl_dennys, dennys_site(regulars=regulars), "2026-11-23")
+            regs = [p for p in crawl.load_chain_products("dennys") if p["limited_kind"] == "定番"]
+            self.assertEqual(len(regs), 2)
+            p = helpers.prod("dennys", "hamburg-oroshi-hamburg")
+            self.assertEqual((p["name"], p["price"], p["fair"]), ("おろしハンバーグ", 990, "ハンバーグ"))
+            self.assertIsNone(p["launch_date"])
+            self.assertEqual(p["source_list"], ["www.dennys.jp/menu/hamburg/"])
+            self.assertEqual(p["official_url"], DENNYS + "/menu/hamburg/oroshi-hamburg/")
+
+    def test_regular_new_items_are_capped_per_run(self):
+        with TempData():
+            items = [(f"定番{i}", 500, 550, f"item{i}/") for i in range(25)]
+            site = dennys_site(regulars={"/menu/hamburg/": ("ハンバーグ", items)})
+            run_chain(crawl.crawl_dennys, site, "2026-11-23")
+            regs = [p for p in crawl.load_chain_products("dennys") if p["limited_kind"] == "定番"]
+            self.assertEqual(len(regs), 15)  # 上限20-新規フェア5件
+            run_chain(crawl.crawl_dennys, site, "2026-11-24")
+            regs = [p for p in crawl.load_chain_products("dennys") if p["limited_kind"] == "定番"]
+            self.assertEqual(len(regs), 25)
+
+    def test_regular_page_failure_stops_end_judgment(self):
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_site(), "2026-11-23")
+            broken = dennys_site(oimo=OIMO_ITEMS[:1])
+            broken.set(DENNYS + "/menu/hamburg/", RuntimeError("timeout"))
+            _, st = run_chain(crawl.crawl_dennys, broken, "2026-11-24")
+            self.assertFalse(st["dennys"]["list_ok"])
+            self.assertTrue(all(p["status"] == "on_sale" for p in crawl.load_chain_products("dennys")))
 
     def test_burst_threshold_values(self):
         self.assertEqual(crawl.burst_threshold("dennys", 10), 20)

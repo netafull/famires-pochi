@@ -699,6 +699,65 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
         print(f"[warn] dennys 一覧取得失敗: {e}", file=sys.stderr)
         return
 
+    # 定番(2026-11-30から): グランドメニューのカテゴリページを読み、フェアに無い商品を
+    # limited_kind="定番"・fair=ページの見出し(h1.label)で記録する。開始日は付けない。
+    # ページ単位の失敗は、その回は終了判定をしない(complete=False)。定番が1件も
+    # 読めなかった回は、記録済みの定番を終了判定の対象から外して守る。同じ商品が
+    # 複数の定番ページに載る場合は、最初に読んだページの所属にする。
+    saved = {p["product_id"]: p for p in load_chain_products(chain)}
+    fair_names = {parsers.normalize_name(e["name"]) for e in entries.values()}
+    new_fair = sum(1 for pid in entries if pid not in saved)
+    regular_cap = max(0, int(CONFIG.get("dennys_regular_max_new_per_run", 20)) - new_fair)
+    new_regular = 0
+    regular_items_total = 0
+    regular_names: set[str] = set()
+    present_extra: set[str] = set()
+    try:
+        for path, fallback_name in parsers.DENNYS_REGULAR_PAGES:
+            try:
+                if not robots.allowed(DENNYS_BASE, path):
+                    print(f"[warn] dennys 定番ページ {path}: robots.txtでDisallow", file=sys.stderr)
+                    complete = False
+                    continue
+                raw = getter(chain, DENNYS_BASE + path)
+                st["list_requests"] += 1
+                page = parsers.parse_dennys_grand_page(raw, path)
+            except BlockedError:
+                raise
+            except Exception as e:  # noqa: BLE001
+                print(f"[warn] dennys 定番ページ {path}: {e}", file=sys.stderr)
+                complete = False
+                continue
+            if not page["items"] and any(
+                    p.get("limited_kind") == "定番"
+                    and (f"www.dennys.jp{path}") in (p.get("source_list") or [])
+                    for p in saved.values()):
+                print(f"[warn] dennys 定番ページ {path}: 記録済みの定番があるのに0件(構造変更の疑い)", file=sys.stderr)
+                complete = False
+            title = page["title"] or fallback_name
+            for it in page["items"]:
+                regular_items_total += 1
+                key = parsers.normalize_name(it["name"])
+                if it["pid"] in entries or key in fair_names or key in regular_names:
+                    continue
+                regular_names.add(key)
+                if it["pid"] not in saved:
+                    new_regular += 1
+                    if new_regular > regular_cap:
+                        continue
+                entries[it["pid"]] = {
+                    "pid": it["pid"], "name": it["name"], "price": it["price"], "price_max": None,
+                    "price_excl_tax": it["price_excl_tax"], "fair": title,
+                    "fair_path": path,
+                    "official_url": DENNYS_BASE + (it["link"] or path),
+                    "regular": True,
+                }
+    except BlockedError as e:
+        run.block("list", e)
+        return
+    if not regular_items_total:
+        present_extra = {pid for pid, p in saved.items() if p.get("limited_kind") == "定番"}
+
     all_names = [e["name"] for e in entries.values()]
 
     def news_loader():
@@ -713,7 +772,7 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
         p["fair"] = e["fair"]
-        p["limited_kind"] = "フェア"
+        p["limited_kind"] = "定番" if e.get("regular") else "フェア"
         p["price_excl_tax"] = e["price_excl_tax"]
         p["price_note"] = "税込。税抜は公式サイトの表示"
         set_initial_price(p, e["price"], None, today)
@@ -729,6 +788,8 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
             p["official_url"] = e["official_url"]
 
     def enrich(p, e, is_new):
+        if e.get("regular"):
+            return  # 定番に開始日は付けない
         if not (needs_launch(p) and (is_new or int(p.get("launch_search_runs") or 0) < LAUNCH_SEARCH_RUNS_MAX)):
             return
         hit = find_launch(p["name"], news.get(), launch_ref(p), all_names)
@@ -746,7 +807,7 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
         else:
             p["launch_search_runs"] = int(p.get("launch_search_runs") or 0) + 1
 
-    run.finish(entries, complete, build, refresh, enrich)
+    run.finish(entries, complete, build, refresh, enrich, present_extra=present_extra or None)
 
 
 # ---------------------------------------------------------------------------
