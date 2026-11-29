@@ -1556,7 +1556,9 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
     """ジョリーパスタ: メニューの正本はJSON(jp_menu.json)。記録対象は
     ①「季節のおすすめ」カテゴリの全商品、②フェア記事(ニュース一覧のメニュー分類で、見出しに
     「フェア」を含むもの)の本文で「」で囲まれて名前が挙がった他カテゴリの商品(説明文中の
-    一般名には一致させない。_jollypasta_quoted_match)、③記録済みでJSONにまだ載っている商品。
+    一般名には一致させない。_jollypasta_quoted_match)、③記録済みでJSONにまだ載っている商品、
+    ④定番(2026-11-30から): ①②③の対象にならない未記録の商品を、limited_kind="定番"・
+    fair=JSONのカテゴリ名で記録する(開始日は付けない。表示は他チェーンと同じく記録だけ先行)。
     価格が取れない商品は記録対象にしない。「季節のおすすめ」が0件の回、価格が1件も取れない回は
     「一覧が不完全(構造変更の疑い)」として終了判定をしない。
     開始日はフェア記事の見出し冒頭の日付・本文から取る。照合は**古い記事から順**に行い、
@@ -1600,12 +1602,15 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
     # フェア記事は、開始日の照合だけでなく他カテゴリのフェア商品の拾い上げにも使うので、ここでまとめて取る
     max_articles = int(CONFIG.get("jollypasta_news_max_articles", 6))
     sources: list[dict] = []
+    news_broken = False        # ニュース一覧が取れなかった回は、定番の拾い上げをしない(下記)
+    fair_articles_expected = 0
     try:
         if robots.allowed(JOLLYPASTA_BASE, parsers.JOLLYPASTA_NEWS_PATH):
             index = parsers.parse_jollypasta_news_index(
                 getter(chain, JOLLYPASTA_BASE + parsers.JOLLYPASTA_NEWS_PATH))
             st["detail_requests"] += 1
             fairs = [n for n in index if n["category"] == "メニュー" and "フェア" in n["title"]]
+            fair_articles_expected = min(len(fairs), max_articles)
             for n in fairs[:max_articles]:
                 path = n["url"][len(JOLLYPASTA_BASE):] if n["url"].startswith(JOLLYPASTA_BASE) else n["url"]
                 if not robots.allowed(JOLLYPASTA_BASE, path):
@@ -1627,6 +1632,7 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
     except Exception as e:  # noqa: BLE001  ニュースが取れなくても季節カテゴリの記録は続ける
         print(f"[warn] jollypasta ニュース一覧取得失敗(開始日なしで続行): {e}", file=sys.stderr)
         sources = []
+        news_broken = True
     sources.sort(key=lambda s: s.get("date") or "")  # 照合は古い記事を優先する
 
     all_names = [p["name"] for p in products]
@@ -1671,6 +1677,45 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
             "price_excl_tax": p["price_excl_tax"], "fair": fair,
             "official_url": p["official_url"],
         }
+        if saved.get(pid, {}).get("limited_kind") == "定番" \
+                and quoted_source(p["name"]) is not None:
+            # 定番として記録した商品が、フェア記事で「」で名前が挙がった=フェア商品だった。
+            # refresh で limited_kind を「フェア」に切り替える(記事より先にJSONに載った場合)
+            entries[pid]["promote"] = True
+
+    # 定番(2026-11-30から): フェアの対象にならず、まだ記録していない商品を
+    # limited_kind="定番"・fair=JSONのカテゴリ名で記録する。開始日は付けない。
+    # 新規の定番は、新規フェアとの合計が歯止めの下限を超えないよう、上限からその回の
+    # 新規フェア件数を引いた分まで(他チェーンと同じ)。記録済みの定番は、上の
+    # 「記録済みでJSONにまだ載っている商品」のルールで対象に入り続ける。
+    # フェア記事が読めなかった回は定番の拾い上げをしない。記事で名前が挙がるはずのフェア商品を、
+    # 照合できないまま定番として記録してしまうのを防ぐため(記録は翌日以降に回す)
+    sweep_regulars = not news_broken and (bool(sources) or fair_articles_expected == 0)
+    if not sweep_regulars:
+        print("[warn] jollypasta: フェア記事が読めないため、この回は定番の拾い上げをしない",
+              file=sys.stderr)
+    new_fair = sum(1 for pid in targets if pid not in saved)
+    regular_cap = max(0, int(CONFIG.get("jollypasta_regular_max_new_per_run", 20)) - new_fair)
+    new_regular = 0
+    for p in products:
+        if not sweep_regulars:
+            break
+        if p["pid"] in targets or p["pid"] in saved or p["price"] is None:
+            continue
+        new_regular += 1
+        if new_regular > regular_cap:
+            continue
+        entries[p["pid"]] = {
+            "pid": p["pid"], "name": p["name"], "price": p["price"], "price_max": None,
+            "price_excl_tax": p["price_excl_tax"], "fair": p["category"],
+            "official_url": p["official_url"], "regular": True,
+        }
+    present_extra: set[str] = set()
+    if not any(p["price"] is not None and p["pid"] not in season_pids for p in products):
+        # 季節カテゴリの外の価格つき商品がJSONに1件も無い回は、JSONの定番側が崩れている疑い。
+        # 記録済みの定番を終了判定の対象から外して守る(ふだんの回は、消えた定番は通常どおり終了する)
+        present_extra = {pid for pid, p in saved.items() if p.get("limited_kind") == "定番"}
+
     if not entries:
         print("[warn] jollypasta: 記録対象が0件(構造変更の疑い。この回は終了判定をしない)", file=sys.stderr)
         return
@@ -1678,7 +1723,7 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
         p["fair"] = e["fair"]
-        p["limited_kind"] = "フェア"
+        p["limited_kind"] = "定番" if e.get("regular") else "フェア"
         p["price_excl_tax"] = e["price_excl_tax"]
         p["price_note"] = "税込。税抜は公式サイトの表示"
         set_initial_price(p, e["price"], None, today)
@@ -1687,11 +1732,15 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
         return p
 
     def refresh(p, e):
+        if e.get("promote") and p.get("limited_kind") == "定番":
+            p["limited_kind"] = "フェア"  # 定番として記録した後にフェア商品だと分かったら切り替える
         # 仮置きの「季節のおすすめ」では、保存済みの具体的なフェア名を上書きしない
         # (フェア記事が一覧・取得上限の範囲から落ちた回に、販売中の季節商品のフェア名が
-        # 正しい名前から仮置きに戻ってしまうのを防ぐ)
-        if e["fair"] and not (e["fair"] == JOLLYPASTA_SEASON
-                              and p.get("fair") not in (None, JOLLYPASTA_SEASON)):
+        # 正しい名前から仮置きに戻ってしまうのを防ぐ)。
+        # 定番のままの商品は、所属名(カテゴリ名)をフェア記事の名前に書き換えない
+        if p.get("limited_kind") != "定番" and e["fair"] and not (
+                e["fair"] == JOLLYPASTA_SEASON
+                and p.get("fair") not in (None, JOLLYPASTA_SEASON)):
             p["fair"] = e["fair"]
         if e["price_excl_tax"] is not None:
             p["price_excl_tax"] = e["price_excl_tax"]
@@ -1699,6 +1748,8 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
             p["official_url"] = e["official_url"]
 
     def enrich(p, e, is_new):
+        if e.get("regular"):
+            return  # 定番に開始日は付けない
         if not (needs_launch(p) and (is_new or int(p.get("launch_search_runs") or 0) < LAUNCH_SEARCH_RUNS_MAX)):
             return
         hit = None
@@ -1718,7 +1769,7 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
         else:
             p["launch_search_runs"] = int(p.get("launch_search_runs") or 0) + 1
 
-    run.finish(entries, complete, build, refresh, enrich)
+    run.finish(entries, complete, build, refresh, enrich, present_extra=present_extra or None)
 
 
 # ---------------------------------------------------------------------------
