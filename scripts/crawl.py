@@ -702,15 +702,15 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
     # 定番(2026-11-30から): グランドメニューのカテゴリページを読み、フェアに無い商品を
     # limited_kind="定番"・fair=ページの見出し(h1.label)で記録する。開始日は付けない。
     # ページ単位の失敗は、その回は終了判定をしない(complete=False)。定番が1件も
-    # 読めなかった回は、記録済みの定番を終了判定の対象から外して守る。同じ商品が
-    # 複数の定番ページに載る場合は、最初に読んだページの所属にする。
+    # 読めなかった回は、記録済みの定番を終了判定の対象から外して守る。記録済みの
+    # フェア商品は定番側では扱わない(フェア名の書き換えと、フェアの終了判定の妨げを防ぐ)。
+    # 定番どうしの重複はIDだけで除く(テイクアウトは店内と別IDで記録する)。
     saved = {p["product_id"]: p for p in load_chain_products(chain)}
     fair_names = {parsers.normalize_name(e["name"]) for e in entries.values()}
     new_fair = sum(1 for pid in entries if pid not in saved)
     regular_cap = max(0, int(CONFIG.get("dennys_regular_max_new_per_run", 20)) - new_fair)
     new_regular = 0
     regular_items_total = 0
-    regular_names: set[str] = set()
     present_extra: set[str] = set()
     try:
         for path, fallback_name in parsers.DENNYS_REGULAR_PAGES:
@@ -738,9 +738,10 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
             for it in page["items"]:
                 regular_items_total += 1
                 key = parsers.normalize_name(it["name"])
-                if it["pid"] in entries or key in fair_names or key in regular_names:
+                if it["pid"] in entries or key in fair_names:
                     continue
-                regular_names.add(key)
+                if it["pid"] in saved and saved[it["pid"]].get("limited_kind") != "定番":
+                    continue
                 if it["pid"] not in saved:
                     new_regular += 1
                     if new_regular > regular_cap:

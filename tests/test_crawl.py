@@ -441,10 +441,10 @@ class TestDennysCrawl(unittest.TestCase):
                             ("おろしハンバーグ", 900, 990, "oroshi-hamburg/"),
                             ("ガーリックハンバーグ", 950, 1045, None)]),
                         "/menu/side/": ("サイドメニュー", [
-                            ("おろしハンバーグ", 900, 990, None)])}  # 同じ商品は最初のページの所属
+                            ("おろしハンバーグ", 900, 990, None)])}  # 同名でも別IDなら別に記録する
             run_chain(crawl.crawl_dennys, dennys_site(regulars=regulars), "2026-11-23")
             regs = [p for p in crawl.load_chain_products("dennys") if p["limited_kind"] == "定番"]
-            self.assertEqual(len(regs), 2)
+            self.assertEqual(len(regs), 3)
             p = helpers.prod("dennys", "hamburg-oroshi-hamburg")
             self.assertEqual((p["name"], p["price"], p["fair"]), ("おろしハンバーグ", 990, "ハンバーグ"))
             self.assertIsNone(p["launch_date"])
@@ -461,6 +461,19 @@ class TestDennysCrawl(unittest.TestCase):
             run_chain(crawl.crawl_dennys, site, "2026-11-24")
             regs = [p for p in crawl.load_chain_products("dennys") if p["limited_kind"] == "定番"]
             self.assertEqual(len(regs), 25)
+
+    def test_recorded_fair_product_is_not_touched_by_regular_pages(self):
+        # フェアページが取れない回に、同じIDの商品が定番ページにあっても、
+        # 記録済みのフェア商品のフェア名は書き換わらない
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_site(), "2026-11-23")
+            day2 = dennys_site(regulars={"/menu/dessert/": ("デザート", [
+                ("蜜いものザ・サンデー～紅天使使用", 1790, 1969, "sweet-potato-sundae/")])})
+            day2.set(D_OIMO, RuntimeError("timeout"))
+            run_chain(crawl.crawl_dennys, day2, "2026-11-24")
+            p = helpers.prod("dennys", "dessert-sweet-potato-sundae")
+            self.assertEqual(p["fair"], "蜜いもデザート")
+            self.assertEqual(p["limited_kind"], "フェア")
 
     def test_regular_page_failure_stops_end_judgment(self):
         with TempData():
