@@ -33,12 +33,15 @@ COCOS_NEWS = [
 ]
 
 
-def cocos_site(fairs=None, news=COCOS_NEWS):
+def cocos_site(fairs=None, news=COCOS_NEWS, regulars=None):
     s = FakeSite()
     # 実サーバーは robots.txt が無く、存在しないパスに 403 でエラーページを返す
     s.set(COCOS + "/robots.txt", BlockedError("HTTP 403"))
     s.set(C_FAIR, S.cocos_fair_page(fairs) if fairs is not None else S.cocos_fair_page())
     s.set(C_NEWS, S.cocos_news(news))
+    for path, name in crawl.parsers.COCOS_REGULAR_PAGES:
+        title, items = (regulars or {}).get(path, (name, []))
+        s.set(COCOS + path, S.cocos_menu_page(title, items))
     return s
 
 OIMO_ITEMS = [
@@ -235,7 +238,7 @@ class TestConfig(unittest.TestCase):
     def test_limits_and_thresholds_from_the_brief(self):
         cfg = crawl.CONFIG
         self.assertEqual(sorted(c["slug"] for c in cfg["chains"]), ["bigboy", "cocos", "dennys", "jollypasta", "jonathan", "joyfull", "steakdon"])
-        self.assertEqual(cfg["max_requests_per_run"], {"dennys": 25, "jonathan": 5, "cocos": 10, "bigboy": 20, "joyfull": 35, "steakdon": 15, "jollypasta": 15})
+        self.assertEqual(cfg["max_requests_per_run"], {"dennys": 25, "jonathan": 5, "cocos": 20, "bigboy": 20, "joyfull": 35, "steakdon": 15, "jollypasta": 15})
         self.assertEqual(cfg["new_burst_min_by_chain"], {"dennys": 20, "jonathan": 15, "cocos": 20, "bigboy": 15, "joyfull": 20, "steakdon": 15, "jollypasta": 20})
         self.assertEqual(cfg["new_burst_ratio"], 0.6)
         for c in ("dennys", "jonathan", "cocos", "bigboy", "joyfull", "steakdon", "jollypasta"):
@@ -536,8 +539,8 @@ class TestCocosCrawl(unittest.TestCase):
         with TempData():
             site = cocos_site()
             run_chain(crawl.crawl_cocos, site, "2026-11-23")
-            # robots.txt(403)・フェアページ・ニュースの3リクエストだけ
-            self.assertEqual(len(site.calls), 3)
+            # robots.txt(403)・フェアページ・定番15ページ・ニュースの18リクエスト
+            self.assertEqual(len(site.calls), 18)
             self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["cocos"])
 
     def test_robots_txt_429_stays_blocked(self):
@@ -641,6 +644,58 @@ class TestCocosCrawl(unittest.TestCase):
             self.assertEqual(st["cocos"]["new_products"], 0)
             self.assertFalse(st["cocos"]["list_ok"])
             self.assertEqual(pend["cocos"]["_suspected_restructure"]["threshold"], 20)
+
+    def test_regular_items_recorded_as_regular(self):
+        with TempData():
+            regulars = {"/menu/grand/hamburg/": ("ハンバーグ", [
+                            ("包み焼きハンバーグ", 890, 979, "/menu/grand/hamburg/beefstew_foilpack2203.html"),
+                            ("追加チーズ", 100, 110, None)]),
+                        "/menu/lunch/": ("ランチメニュー", [
+                            ("ミニドリア＆パスタランチ", 890, 979, "/menu/lunch/lu_mini_doria_pasta_lunch2309.html")])}
+            run_chain(crawl.crawl_cocos, cocos_site(regulars=regulars), "2026-11-23")
+            regs = [p for p in crawl.load_chain_products("cocos") if p["limited_kind"] == "定番"]
+            self.assertEqual(len(regs), 2)  # 「追加〜」のトッピングは記録しない
+            p = helpers.prod("cocos", "grand-hamburg-beefstew_foilpack2203")
+            self.assertEqual((p["name"], p["price"], p["fair"]), ("包み焼きハンバーグ", 979, "ハンバーグ"))
+            self.assertIsNone(p["launch_date"])
+            self.assertEqual(p["source_list"], ["www.cocos-jpn.co.jp/menu/grand/hamburg/"])
+
+    def test_regular_new_items_are_capped_per_run(self):
+        with TempData():
+            items = [(f"定番{i}", 500, 550, f"/menu/grand/hamburg/h{i}.html") for i in range(25)]
+            site = cocos_site(regulars={"/menu/grand/hamburg/": ("ハンバーグ", items)})
+            run_chain(crawl.crawl_cocos, site, "2026-11-23")
+            regs = [p for p in crawl.load_chain_products("cocos") if p["limited_kind"] == "定番"]
+            self.assertEqual(len(regs), 17)  # 上限20-新規フェア3件
+            run_chain(crawl.crawl_cocos, site, "2026-11-24")
+            regs = [p for p in crawl.load_chain_products("cocos") if p["limited_kind"] == "定番"]
+            self.assertEqual(len(regs), 25)
+
+    def test_regular_page_failure_stops_end_judgment(self):
+        with TempData():
+            run_chain(crawl.crawl_cocos, cocos_site(), "2026-11-23")
+            broken = cocos_site(fairs=(("ココスの期間限定スイーツ",
+                                        [("勤労感謝の芋栗かぼちゃクレープ", 590, 649,
+                                          "/menu/fair/limited_sweets/roasted_sweet_potato_crepe2611.html")]),))
+            broken.set(COCOS + "/menu/grand/hamburg/", RuntimeError("timeout"))
+            _, st = run_chain(crawl.crawl_cocos, broken, "2026-11-24")
+            self.assertFalse(st["cocos"]["list_ok"])
+            self.assertTrue(all(p["status"] == "on_sale" for p in crawl.load_chain_products("cocos")))
+
+    def test_regular_ends_after_disappearing_from_its_page(self):
+        with TempData():
+            regulars = {"/menu/grand/hamburg/": ("ハンバーグ", [
+                ("包み焼きハンバーグ", 890, 979, "/menu/grand/hamburg/beefstew_foilpack2203.html")])}
+            run_chain(crawl.crawl_cocos, cocos_site(regulars=regulars), "2026-11-23")
+            # ハンバーグのページからは消え、ランチにはまだ商品がある(定番側は生きている)
+            day2 = {"/menu/lunch/": ("ランチメニュー", [
+                ("ミニドリア＆パスタランチ", 890, 979, "/menu/lunch/lu_mini_doria_pasta_lunch2309.html")])}
+            run_chain(crawl.crawl_cocos, cocos_site(regulars=day2), "2026-11-24")
+            p = helpers.prod("cocos", "grand-hamburg-beefstew_foilpack2203")
+            self.assertEqual((p["status"], p["missed_runs"]), ("on_sale", 1))
+            run_chain(crawl.crawl_cocos, cocos_site(regulars=day2), "2026-11-25")
+            p = helpers.prod("cocos", "grand-hamburg-beefstew_foilpack2203")
+            self.assertEqual(p["status"], "ended")
 
 
 class TestBigboyCrawl(unittest.TestCase):

@@ -112,7 +112,7 @@
  "max_requests_per_run": {
   "dennys": 25,
   "jonathan": 5,
-  "cocos": 10,
+  "cocos": 20,
   "bigboy": 20,
   "joyfull": 35
 ,
@@ -136,6 +136,7 @@
  "joyfull_regular_max_new_per_run": 20,
  "steakdon_regular_max_new_per_run": 15,
  "jollypasta_regular_max_new_per_run": 20,
+ "cocos_regular_max_new_per_run": 20,
  "jollypasta_news_max_articles": 6,
  "jonathan_max_pages": 3,
  "jonathan_skip_slugs": [

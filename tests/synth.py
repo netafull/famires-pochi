@@ -74,6 +74,20 @@ def alt(*pairs) -> str:
     return "".join(f"{n} {ex:,}円（税込{inc:,}円）。" for n, ex, inc in pairs)
 
 
+def cocos_menu_page(title: str, items=()) -> str:
+    """定番ページ: <h1>見出し</h1> + type_menu_list。items: [(名前, 税抜, 税込, 詳細ページのパス or None)]"""
+    lis = ""
+    for name, ex, inc, link in items:
+        lis += (f'<li><a href="{link or ""}">'
+                f'<div class="menu_info">'
+                f'<div class="name">{name}</div>'
+                f'<div class="price"><span class="tax_ex"><span>¥</span>{ex:,}</span>'
+                f'<span class="tax_in">(<span>税込</span>¥ {inc:,})</span></div>'
+                f'</div></a></li>\n')
+    return (f"<html><body><h1>{title}</h1>\n"
+            f'<ul class="img_link type_menu_list">\n{lis}</ul>\n</body></html>')
+
+
 def cocos_fair_page(fairs=(("ココスの期間限定スイーツ",
                             [("勤労感謝の芋栗かぼちゃクレープ", 590, 649,
                               "/menu/fair/limited_sweets/roasted_sweet_potato_crepe2611.html")]),

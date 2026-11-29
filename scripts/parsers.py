@@ -383,6 +383,66 @@ def parse_cocos_fair_page(html: str) -> list[dict]:
     return sections
 
 
+COCOS_REGULAR_PAGES = [
+    ("/menu/grand/hamburg/", "ハンバーグ"),
+    ("/menu/grand/steak/", "ステーキ"),
+    ("/menu/grand/pasta/", "パスタ"),
+    ("/menu/grand/pizza/", "ピッツァ"),
+    ("/menu/grand/plate/", "プレート"),
+    ("/menu/grand/japanese/", "和食"),
+    ("/menu/grand/salad/", "サラダ"),
+    ("/menu/grand/set/", "セット"),
+    ("/menu/grand/dessert/", "デザート"),
+    ("/menu/grand/drink/", "ドリンク"),
+    ("/menu/lunch/", "ランチメニュー"),
+    ("/menu/morning/", "モーニング"),
+    ("/menu/kids/", "キッズ"),
+    ("/menu/takeout/", "テイクアウト"),
+    ("/menu/dinner_course/", "ディナーコース"),
+]
+
+
+def _cocos_menu_pid(link: str | None, name: str) -> str:
+    """定番ページ用の識別キー: 詳細ページのパスから /menu/ を外して使う
+    (例 /menu/grand/hamburg/beefstew_foilpack2203.html → grand-hamburg-beefstew_foilpack2203)。
+    フェア側の _cocos_pid とは付け方が違う(既存のフェアのIDを変えないため)。"""
+    if link and link.startswith("/menu/"):
+        p = re.sub(r"\.html$", "", link[len("/menu/"):])
+        pid = re.sub(r"[^A-Za-z0-9_\-]+", "-", p.replace("/", "-")).strip("-")
+        if pid:
+            return pid
+    return stable_id("cocos", name)
+
+
+def parse_cocos_menu_list(html: str) -> dict:
+    """定番ページ(グランドメニュー等)から {title, items:[{pid, name, price, price_excl_tax, link}]}。
+    title はページの h1(例「ハンバーグ」「ランチメニュー」)。一覧はフェアページと同じ
+    type_menu_list の ul を読む。一覧が無ければ ValueError(構造変更の疑い)。
+    価格が取れない商品は items に入れない。"""
+    h = _strip_comments(html)
+    m = re.search(r'<ul[^>]*class="[^"]*type_menu_list[^"]*"[^>]*>(.*?)</ul>', h, re.S)
+    if not m:
+        raise ValueError("ココス: 定番ページにメニュー一覧(type_menu_list)が見つからない")
+    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", h, re.S)
+    items, seen = [], set()
+    for li in re.finditer(r'<li><a\s[^>]*href="([^"]*)"[^>]*>(.*?)</a></li>', m.group(1), re.S):
+        nm = re.search(r'<div class="name">(.*?)</div>', li.group(2), re.S)
+        pr = re.search(r'<div class="price">(.*?)</div>', li.group(2), re.S)
+        if not nm or not pr:
+            continue
+        pp = parse_price_yen_pair(pr.group(1))
+        name = clean_text(nm.group(1))
+        if not pp or not name:
+            continue
+        link = li.group(1) if li.group(1).startswith("/menu/") else None
+        pid = _cocos_menu_pid(link, name)
+        if pid in seen:
+            continue
+        seen.add(pid)
+        items.append({"pid": pid, "name": name, "price_excl_tax": pp[0], "price": pp[1], "link": link})
+    return {"title": clean_text(h1.group(1)) if h1 else "", "items": items}
+
+
 def parse_cocos_news(html: str) -> list[dict]:
     """/news/<年>/menu/ の一覧から [{date: YYYY-MM-DD, title, text, url}]。text は常に空(一覧にリード文が無い)。
     構造が違えば空のリスト(発売日なしで続行)。"""
