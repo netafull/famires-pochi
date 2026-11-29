@@ -71,11 +71,17 @@ def jonathan_site(fair_alt=S.JONATHAN_FAIR_ALT, dessert_alt=None, slugs=("collab
     return s
 
 
-def steakdon_site(items=S.STEAKDON_ITEMS, news=SD_NEWS_ENTRIES):
+def steakdon_site(items=S.STEAKDON_ITEMS, news=SD_NEWS_ENTRIES, regular=None):
     s = FakeSite()
     s.set(SD + "/robots.txt", NotFoundError("404"))
     s.set(SD_LIST, S.steakdon_fair_list(items))
     s.set(SD_NEWS, S.steakdon_news(news))
+    # 定番カテゴリ: regular は {category数値: (見出し, items)}。渡されなければ全カテゴリ空。
+    regular = regular or {}
+    for cid in crawl.parsers.STEAKDON_REGULAR_CATEGORY_IDS:
+        title, cat_items = regular.get(cid, (f"カテゴリ{cid}", ()))
+        s.set(SD + f"/fmenu_list.html?fmenu_categ_id={cid}",
+              S.steakdon_fair_list(cat_items, title=title))
     return s
 
 
@@ -229,7 +235,7 @@ class TestConfig(unittest.TestCase):
     def test_limits_and_thresholds_from_the_brief(self):
         cfg = crawl.CONFIG
         self.assertEqual(sorted(c["slug"] for c in cfg["chains"]), ["bigboy", "cocos", "dennys", "jollypasta", "jonathan", "joyfull", "steakdon"])
-        self.assertEqual(cfg["max_requests_per_run"], {"dennys": 25, "jonathan": 5, "cocos": 10, "bigboy": 20, "joyfull": 35, "steakdon": 10, "jollypasta": 15})
+        self.assertEqual(cfg["max_requests_per_run"], {"dennys": 25, "jonathan": 5, "cocos": 10, "bigboy": 20, "joyfull": 35, "steakdon": 15, "jollypasta": 15})
         self.assertEqual(cfg["new_burst_min_by_chain"], {"dennys": 20, "jonathan": 15, "cocos": 20, "bigboy": 15, "joyfull": 20, "steakdon": 15, "jollypasta": 20})
         self.assertEqual(cfg["new_burst_ratio"], 0.6)
         for c in ("dennys", "jonathan", "cocos", "bigboy", "joyfull", "steakdon", "jollypasta"):
@@ -1096,9 +1102,61 @@ class TestSteakdonCrawl(unittest.TestCase):
             site = steakdon_site()
             run_chain(crawl.crawl_steakdon, site, "2026-11-23")
             self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["steakdon"])
-            self.assertEqual(len(site.calls), 3)  # robots + カテゴリページ + ニュース一覧
+            self.assertEqual(len(site.calls), 11)  # robots + フェア + 定番カテゴリ8 + ニュース一覧
             self.assertFalse(any("fmenu_detail" in u for u in site.calls))
             self.assertFalse(any("campaign_fair" in u for u in site.calls))
+
+    def test_regular_recorded_as_teiban_with_category_title(self):
+        with TempData():
+            regular = {13: ("ハンバーグ", [("2001", "定番ハンバーグ", "1,000円（税込1,100円）")]),
+                       18: ("デザート", [("2002", "定番プリン", "300円（税込330円）")])}
+            run_chain(crawl.crawl_steakdon, steakdon_site(regular=regular), "2026-11-23")
+            self.assertEqual(len(ids("steakdon")), 5)  # フェア3件+定番2件
+            p = helpers.prod("steakdon", "2001")
+            self.assertEqual(p["limited_kind"], "定番")
+            self.assertEqual(p["fair"], "ハンバーグ")
+            self.assertEqual(p["price"], 1100)
+            self.assertIsNone(p["launch_date"])
+            self.assertEqual(p["source_list"], ["www.steak-don.jp/fmenu_list.html?fmenu_categ_id=13"])
+            self.assertEqual(helpers.prod("steakdon", "2002")["fair"], "デザート")
+
+    def test_regular_new_items_are_capped_per_run(self):
+        many = [(str(3000 + i), f"定番{i}", "1,000円（税込1,100円）") for i in range(20)]
+        with TempData():
+            site = steakdon_site(regular={13: ("ハンバーグ", many)})
+            run_chain(crawl.crawl_steakdon, site, "2026-11-23")
+            # フェア3件(全て新規)+定番12件(上限15-新規フェア3)
+            self.assertEqual(len(ids("steakdon")), 15)
+            run_chain(crawl.crawl_steakdon, site, "2026-11-24")
+            self.assertEqual(len(ids("steakdon")), 23)  # 残りの定番8件が入る
+
+    def test_regular_category_failure_blocks_end_judgment(self):
+        with TempData():
+            regular = {13: ("ハンバーグ", [("2001", "定番ハンバーグ", "1,000円（税込1,100円）")])}
+            run_chain(crawl.crawl_steakdon, steakdon_site(regular=regular), "2026-11-23")
+            broken = steakdon_site(regular=regular)
+            broken.set(SD + "/fmenu_list.html?fmenu_categ_id=13", RuntimeError("timeout"))
+            for d in ("2026-11-24", "2026-11-25"):
+                _, st = run_chain(crawl.crawl_steakdon, broken, d)
+                self.assertFalse(st["steakdon"]["list_ok"])
+            self.assertEqual(helpers.prod("steakdon", "2001")["status"], "on_sale")
+
+    def test_regular_unreadable_items_only_block_when_recorded(self):
+        with TempData():
+            # 価格が読めない未記録の商品(ドレッシング等)があっても、終了判定は止めない
+            regular = {15: ("サイドディッシュ＆サラダ", [
+                ("2001", "定番サラダ", "500円（税込550円）"),
+                ("2002", "シーザードレッシング", ""),
+            ])}
+            _, st = run_chain(crawl.crawl_steakdon, steakdon_site(regular=regular), "2026-11-23")
+            self.assertTrue(st["steakdon"]["list_ok"])
+            self.assertIn("2001", ids("steakdon"))
+            self.assertNotIn("2002", ids("steakdon"))
+            # 記録済みの商品が読めなくなったら、消えたのと区別がつかないので終了判定を止める
+            regular2 = {15: ("サイドディッシュ＆サラダ", [("2001", "定番サラダ", "")])}
+            _, st = run_chain(crawl.crawl_steakdon, steakdon_site(regular=regular2), "2026-11-24")
+            self.assertFalse(st["steakdon"]["list_ok"])
+            self.assertEqual(helpers.prod("steakdon", "2001")["status"], "on_sale")
 
     def test_launch_date_from_news_by_product_name(self):
         with TempData():

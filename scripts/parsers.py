@@ -662,6 +662,9 @@ def parse_joyfull_news(html: str) -> list[dict]:
 STEAKDON_BASE = "https://www.steak-don.jp"
 STEAKDON_FAIR_LIST_PATH = "/fmenu_list.html?fmenu_categ_id=94"
 STEAKDON_NEWS_PATH = "/news.html"
+# 定番のカテゴリID(2026-11-29から記録)。カテゴリ名はページの見出し(menu_list_subtitle)から取る。
+# 62(ドリンク・アルコール)はこの形式では商品が1件も出ないため対象外。
+STEAKDON_REGULAR_CATEGORY_IDS = [12, 13, 14, 15, 16, 17, 18, 36]
 
 
 def _steakdon_price_block(block_html: str) -> dict | None:
@@ -694,7 +697,8 @@ def _steakdon_price_block(block_html: str) -> dict | None:
 
 def parse_steakdon_fair_list(html: str) -> dict:
     """フェアメニューのカテゴリページ(fmenu_list.html?fmenu_categ_id=94)から
-    {title, items:[{pid, name, price, price_max, price_excl_tax, price_variants, note, link}], skipped}。
+    {title, items:[{pid, name, price, price_max, price_excl_tax, price_variants, note, link}],
+     skipped, skipped_ids}。
     商品は <div class="menulist_list_inner"> の中の、商品詳細へのリンク
     (fmenu_detail.html?fmenu_item_id=N)に付いた <p class="menu_name"> と <p class="menu_price">。
     識別キーは公式の商品ID(fmenu_item_id)。バナー側のフェアページ(campaign_fair.html)は価格が画像だけなので使わない。
@@ -713,7 +717,7 @@ def parse_steakdon_fair_list(html: str) -> dict:
     if end < 0:
         raise ValueError("ステーキのどん: 商品一覧の枠(menulist_list_inner)に </ul> が見つからない")
     block_all = h[inner.end():end]
-    items, seen, skipped = [], set(), 0
+    items, seen, skipped, skipped_ids = [], set(), 0, []
     pat = r'<a\s[^>]*href="fmenu_detail\.html\?fmenu_item_id=(\d+)"[^>]*>(.*?)</a>'
     for m in re.finditer(pat, block_all, re.S):
         item_id, block = m.group(1), m.group(2)
@@ -725,11 +729,13 @@ def parse_steakdon_fair_list(html: str) -> dict:
         price = _steakdon_price_block(pm.group(1)) if pm else None
         if not name or price is None:
             skipped += 1
+            skipped_ids.append(item_id)
             continue
         seen.add(item_id)
         items.append({"pid": item_id, "name": name, "link": f"/fmenu_detail.html?fmenu_item_id={item_id}",
                       **price})
-    return {"title": clean_text(t.group(1)), "items": items, "skipped": skipped}
+    return {"title": clean_text(t.group(1)), "items": items, "skipped": skipped,
+            "skipped_ids": skipped_ids}
 
 
 def parse_steakdon_news(html: str) -> list[dict]:
