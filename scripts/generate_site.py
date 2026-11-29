@@ -987,7 +987,18 @@ def ended_items(items: list[dict]) -> list[dict]:
     return [it for it in items if is_ended(it)]
 
 
+def archive_crumbs(month: str | None = None) -> list[tuple[str, str]]:
+    """終了アーカイブ（と月別ページ）のパンくずの trail。"""
+    site_url = CONFIG.get("site_url", "")
+    trail = [("トップ", site_url), ("終了した期間限定メニュー", site_url + "archive/")]
+    if month:
+        trail.append((f"{month[:4]}年{int(month[5:7])}月に始まった期間限定メニュー", site_url + f"archive/{month}/"))
+    return trail
+
+
 def render_archive_index(items: list[dict]) -> str:
+    crumbs = archive_crumbs()
+    nav = breadcrumb_nav(crumbs)
     ended = ended_items(items)
     by_month: dict[str, int] = {}
     for it in ended:
@@ -995,7 +1006,7 @@ def render_archive_index(items: list[dict]) -> str:
         if m:
             by_month[m] = by_month.get(m, 0) + 1
     if not by_month:
-        body = ("<h1 class='pt'>終了した期間限定メニュー</h1>"
+        body = ("<h1 class='pt'>終了した期間限定メニュー</h1>" + nav +
                 "<p class='empty'>まだ販売が終わったメニューはありません。"
                 "公式サイトの一覧から消えたことを連続で確認すると、ここに並びます。</p>")
     else:
@@ -1004,19 +1015,22 @@ def render_archive_index(items: list[dict]) -> str:
             for m, n in sorted(by_month.items(), reverse=True)
         )
         body = f"""<h1 class="pt">終了した期間限定メニュー ({len(ended)}件)</h1>
+{nav}
 <p class="empty">販売開始月ごとにまとめています。終了日は公式サイトの一覧から消えたことを確認した日です。</p>
 <div class="monthlist">
 {rows}
 </div>"""
     return page_shell("終了した期間限定メニュー", f"販売が終わった{CHAIN_LIST_TEXT}の期間限定メニューを、販売開始月ごとにまとめたアーカイブ。終了日は{ENDED_NOTE}です。",
-                       body, CONFIG.get("site_url", "") + "archive/")
+                       body, CONFIG.get("site_url", "") + "archive/", extra_head=breadcrumb_ld(crumbs))
 
 
 def render_chains_top() -> str:
     links = "\n".join(f'<a href="/chains/{c["slug"]}/">{esc(c["name"])}</a>' for c in CHAINS)
-    body = f'<h1 class="pt">チェーン一覧</h1><div class="chainlist">{links}</div>'
+    site_url = CONFIG.get("site_url", "")
+    crumbs = [("トップ", site_url), ("チェーン一覧", site_url + "chains/")]
+    body = f'<h1 class="pt">チェーン一覧</h1>{breadcrumb_nav(crumbs)}<div class="chainlist">{links}</div>'
     return page_shell("チェーン一覧", f"{CHAIN_LIST_TEXT}の{len(CHAINS)}チェーンについて、期間限定メニューを商品名・価格・販売開始日とともにチェーン別に記録しています。", body,
-                       CONFIG.get("site_url", "") + "chains/")
+                       site_url + "chains/", extra_head=breadcrumb_ld(crumbs))
 
 
 def link_html(label: str, url: str | None) -> str:
@@ -1481,6 +1495,7 @@ def main() -> int:
         page = render_grid_page(
             label, f"{m[:4]}年{int(m[5:7])}月に販売が始まり、すでに終了した{CHAIN_LIST_TEXT}の期間限定メニュー一覧。終了日は{ENDED_NOTE}です。",
             month_items, CONFIG.get("site_url", "") + f"archive/{m}/", show_filters=True,
+            extra_head=breadcrumb_ld(archive_crumbs(m)), crumbs=archive_crumbs(m),
         )
         (mdir / "index.html").write_text(page, encoding="utf-8")
     stale_months = 0
