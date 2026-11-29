@@ -1152,13 +1152,17 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
     一覧の枠が無い・0件の回、表示件数(該当件数)より取れた商品が少ない回、取るべき商品ページが
     取れない・パンくずが読めない回は「一覧が不完全(構造変更の疑い)」として終了判定をしない。
     開始日は、まず商品名の先頭の告知「【YYYY年M月D日(曜)H時より販売】」(年まで含む一次情報)、
-    次にお知らせ(メニュー分類)の見出しを商品名・フェア名で照合できたときだけ使う。取れなければ記録開始日。"""
+    次にお知らせ(メニュー分類)の見出しを商品名・フェア名で照合できたときだけ使う。取れなければ記録開始日。
+    定番(2026-11-29から): 他のカテゴリ(グランドメニュー・ランチメニュー・モーニング・キッズメニュー・
+    デザート・ドリンク・テイクアウトメニュー)の一覧も同じ形式で読み、limited_kind="定番"・fair=カテゴリ名で
+    記録する。商品ページは取らない。開始日は付けない。表示はビッグボーイと同じく記録だけ先行する。"""
     chain = "joyfull"
     run = Run(chain, pending, stats, today)
     st, today, now = run.st, run.today, run.now
     robots = Robots(getter, chain, st)
     complete = True
     entries: dict[str, dict] = {}
+    present_extra: set[str] = set()
     try:
         if not robots.allowed(JOYFULL_BASE, parsers.JOYFULL_LIST_PATH):
             print("[skip] joyfull: robots.txtでDisallow", file=sys.stderr)
@@ -1203,6 +1207,56 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
                 "price_excl_tax": it["price_excl_tax"], "fair": fair,
                 "listed_launch": it["listed_launch"], "official_url": url,
             }
+        # 定番(2026-11-29から): 他のカテゴリの一覧も同じ形式で読む。商品ページは取らない
+        # (所属はカテゴリ名で足りる)。同じ商品が複数カテゴリに載るときは、先に読んだ
+        # カテゴリ(グランドメニュー優先)の所属で記録する。カテゴリ単位で失敗・不完全な回は
+        # 終了判定をしない。新規の定番は、新規フェアとの合計が歯止めの下限を超えないよう、
+        # 上限からその回の新規フェア件数を引いた分までだけ記録する(ビッグボーイと同じ)。
+        new_fair = sum(1 for e in entries.values() if load_product(chain, e["pid"]) is None)
+        regular_cap = max(0, int(CONFIG.get("joyfull_regular_max_new_per_run", 20)) - new_fair)
+        new_regular = 0
+        regular_items_total = 0
+        for cid, cname in parsers.JOYFULL_REGULAR_CATEGORIES:
+            path = f"/menu?category={cid}"
+            try:
+                if not robots.allowed(JOYFULL_BASE, path):
+                    print(f"[warn] joyfull: robots.txtで定番カテゴリ{cid}がDisallow", file=sys.stderr)
+                    complete = False
+                    continue
+                rhtml = getter(chain, JOYFULL_BASE + path)
+                st["list_requests"] += 1
+                rpage = parsers.parse_joyfull_category(rhtml, cname)
+            except BlockedError:
+                raise
+            except Exception as e:  # noqa: BLE001  カテゴリ単位の失敗は終了判定を止めて続行
+                print(f"[warn] joyfull 定番カテゴリ{cid}({cname}): {e}", file=sys.stderr)
+                complete = False
+                continue
+            if rpage["declared_count"] is not None and len(rpage["items"]) < rpage["declared_count"]:
+                print(f"[warn] joyfull 定番カテゴリ{cid}({cname}): 表示{rpage['declared_count']}件のうち"
+                      f"{len(rpage['items'])}件しか価格が取れない(構造変更の疑い)", file=sys.stderr)
+                complete = False
+            regular_items_total += len(rpage["items"])
+            for it in rpage["items"]:
+                if it["pid"] in entries:
+                    continue
+                entry = {
+                    "pid": it["pid"], "name": it["name"], "price": it["price"], "price_max": None,
+                    "price_excl_tax": it["price_excl_tax"], "fair": cname,
+                    "listed_launch": None, "official_url": JOYFULL_BASE + it["link"],
+                    "regular": True, "source": f"www.joyfull.co.jp{path}",
+                }
+                if load_product(chain, it["pid"]) is None:
+                    new_regular += 1
+                    if new_regular > regular_cap:
+                        present_extra.add(it["pid"])
+                        continue
+                entries[it["pid"]] = entry
+        if not regular_items_total:
+            # 定番が1件も読めない回は、記録済みの定番を終了判定の対象から外して守る
+            print("[warn] joyfull: 定番が1件も取れない(この回は定番の終了判定をしない)", file=sys.stderr)
+            present_extra |= {p["product_id"] for p in load_chain_products(chain)
+                              if p.get("limited_kind") == "定番"}
     except BlockedError as e:
         run.block("list", e)
         return
@@ -1224,13 +1278,13 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
         p["fair"] = e["fair"]
-        p["limited_kind"] = "フェア"
+        p["limited_kind"] = "定番" if e.get("regular") else "フェア"
         p["price_excl_tax"] = e["price_excl_tax"]
         p["price_note"] = "税込。税抜は公式サイトの表示"
         set_initial_price(p, e["price"], None, today)
         p["official_url"] = e["official_url"]
         p["stores_note"] = JOYFULL_STORES_NOTE
-        p["source_list"] = ["www.joyfull.co.jp/menu?category=19"]
+        p["source_list"] = [e.get("source") or "www.joyfull.co.jp/menu?category=19"]
         return p
 
     def refresh(p, e):
@@ -1243,6 +1297,8 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
         p["price_excl_tax"] = e["price_excl_tax"]
 
     def enrich(p, e, is_new):
+        if e.get("regular"):
+            return  # 定番に開始日は付けない
         if not (needs_launch(p) and (is_new or int(p.get("launch_search_runs") or 0) < LAUNCH_SEARCH_RUNS_MAX)):
             return
         if e.get("listed_launch"):
@@ -1262,7 +1318,7 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
         else:
             p["launch_search_runs"] = int(p.get("launch_search_runs") or 0) + 1
 
-    run.finish(entries, complete, build, refresh, enrich)
+    run.finish(entries, complete, build, refresh, enrich, present_extra=present_extra or None)
 
 
 # ステーキのどん

@@ -566,8 +566,21 @@ def parse_joyfull_listed_launch(name: str | None) -> str | None:
         return None
 
 
-def parse_joyfull_category(html: str) -> dict:
-    """「季節・期間限定」の一覧(/menu?category=19)から
+# 定番のカテゴリ(2026-11-29から記録)。(category の数値, 一覧の見出し) で、並び順が優先順位
+# (同じ商品が複数カテゴリに載るときは、先のカテゴリの所属で記録する。グランドメニューが正本)。
+JOYFULL_REGULAR_CATEGORIES = [
+    (17, "グランドメニュー"),
+    (13, "ランチメニュー"),
+    (15, "モーニング"),
+    (11, "キッズメニュー"),
+    (9, "デザート"),
+    (7, "ドリンク"),
+    (5, "テイクアウトメニュー"),
+]
+
+
+def parse_joyfull_category(html: str, category_name: str = JOYFULL_CATEGORY_NAME) -> dict:
+    """メニューの一覧(/menu?category=N)から
     {title, declared_count, items:[{pid, name, price, price_excl_tax, listed_launch, link}]}。
     商品は ul.menu-grid の li.mg-item のカード(a.menu-card)で、識別キーは商品ページのパス(/menu/<数値ID>)。
     価格(全角￥の税抜＋税込併記)はカードの中(p.menu-meta)にある。名前に販売開始の告知
@@ -577,10 +590,10 @@ def parse_joyfull_category(html: str) -> dict:
     一覧の枠(見出し・ul.menu-grid)が無ければ ValueError(構造変更の疑い)。
     価格の取れないカードは items に入れない(呼び出し側が declared_count との差で「不完全」とする)。"""
     h = _strip_comments(html)
-    t = re.search(r"<h2[^>]*>\s*" + JOYFULL_CATEGORY_NAME + r"\s*</h2>", h)
+    t = re.search(r"<h2[^>]*>\s*" + re.escape(category_name) + r"\s*</h2>", h)
     g = re.search(r'<ul[^>]*class="[^"]*menu-grid[^"]*"[^>]*>(.*?)</ul>', h, re.S)
     if not t or not g:
-        raise ValueError("ジョイフル: 一覧の見出し(季節・期間限定)またはメニュー一覧(menu-grid)が見つからない")
+        raise ValueError(f"ジョイフル: 一覧の見出し({category_name})またはメニュー一覧(menu-grid)が見つからない")
     cnt = re.search(r'該当件数\s*<span class="count">(\d+)</span>', h)
     items, seen = [], set()
     for li in re.finditer(r'<li[^>]*class="[^"]*mg-item[^"]*"[^>]*>(.*?)</li>', g.group(1), re.S):
@@ -607,7 +620,7 @@ def parse_joyfull_category(html: str) -> dict:
         items.append({"pid": pid, "name": name, "price_excl_tax": pp[0], "price": pp[1],
                       "listed_launch": listed_launch,
                       "link": f"/menu/{pid}"})
-    return {"title": JOYFULL_CATEGORY_NAME,
+    return {"title": category_name,
             "declared_count": int(cnt.group(1)) if cnt else None,
             "items": items}
 
