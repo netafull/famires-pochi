@@ -1110,6 +1110,14 @@ def crawl_cocos(getter, pending: dict, stats: dict, today: str | None = None) ->
                 print(f"[warn] cocos 定番ページ {path}: {e}", file=sys.stderr)
                 complete = False
                 continue
+            if not page["items"] and any(
+                    p.get("limited_kind") == "定番"
+                    and ("www.cocos-jpn.co.jp" + path) in (p.get("source_list") or [])
+                    for p in saved.values()):
+                # 記録済みの定番があるページが0件になった回は、そのページの崩れの疑いとして
+                # 終了判定をしない(1ページだけ崩れた場合の誤終了を防ぐ)
+                print(f"[warn] cocos 定番ページ {path}: 記録済みの定番があるのに0件(構造変更の疑い)", file=sys.stderr)
+                complete = False
             title = page["title"] or fallback_name
             for it in page["items"]:
                 if any(w in it["name"] for w in exclude_words):
