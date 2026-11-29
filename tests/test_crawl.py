@@ -1251,10 +1251,14 @@ class TestJollypastaCrawl(unittest.TestCase):
             site = jollypasta_site()
             _, st = run_chain(crawl.crawl_jollypasta, site, "2026-11-25")
             self.assertTrue(st["jollypasta"]["list_ok"])
-            # 季節のおすすめ(価格あり3件)+ フェア記事で名前が挙がったドルチェ1件。価格の無い季節商品と、
-            # どの記事にも出ない定番の前菜は記録しない
-            self.assertEqual(ids("jollypasta"), ["dolce-d_applepie", "season-r_oyster_ajillo",
+            # 季節のおすすめ(価格あり3件)+ フェア記事で名前が挙がったドルチェ1件 + 定番の前菜1件(定番として記録)
+            self.assertEqual(ids("jollypasta"), ["appetizer-a_teiban", "dolce-d_applepie",
+                                                 "season-r_oyster_ajillo",
                                                  "season-r_oyster_butter", "season-r_soup_oystercream"])
+            reg = helpers.prod("jollypasta", "appetizer-a_teiban")
+            self.assertEqual(reg["limited_kind"], "定番")
+            self.assertEqual(reg["fair"], "前菜")
+            self.assertIsNone(reg["launch_date"])
             p = helpers.prod("jollypasta", "season-r_soup_oystercream")
             self.assertEqual((p["name"], p["price"], p["price_excl_tax"]),
                              ("～スープパスタ～ 牡蠣と彩り野菜のクリームスープパスタ", 1639, 1490))
@@ -1287,6 +1291,32 @@ class TestJollypastaCrawl(unittest.TestCase):
             p = helpers.prod("jollypasta", "season-r_oyster_butter")
             self.assertIsNone(p["launch_date"])
             self.assertEqual(p["fair"], "季節のおすすめ")  # フェア記事で特定できない季節商品の仮置き
+
+    def test_regular_sweep_skipped_when_fair_articles_unreadable(self):
+        # フェア記事が読めない回は、記事で名前が挙がるはずの商品を定番として記録しない
+        with TempData():
+            site = jollypasta_site()
+            site.set(JP_CHEESE, RuntimeError("timeout"))
+            site.set(JP_APPLE, RuntimeError("timeout"))
+            run_chain(crawl.crawl_jollypasta, site, "2026-11-25")
+            self.assertEqual(ids("jollypasta"), ["season-r_oyster_ajillo", "season-r_oyster_butter",
+                                                 "season-r_soup_oystercream"])
+
+    def test_regular_new_items_are_capped_per_run(self):
+        with TempData():
+            menu = {k: list(v) for k, v in S.JOLLYPASTA_MENU.items()}
+            menu["前菜"] = menu["前菜"] + [
+                {"名称": f"定番メニュー{i}", "金額": "490円(税込539円)",
+                 "詳細URL": f"/menu/appetizer/a_reg{i}.html", "カテゴリ": "前菜"}
+                for i in range(25)]
+            site = jollypasta_site(menu=menu)
+            run_chain(crawl.crawl_jollypasta, site, "2026-11-25")
+            # 定番の候補は26件(定番の前菜+追加25件)。上限は20-新規フェア4件=16件
+            regs = [p for p in crawl.load_chain_products("jollypasta") if p["limited_kind"] == "定番"]
+            self.assertEqual(len(regs), 16)
+            run_chain(crawl.crawl_jollypasta, site, "2026-11-26")
+            regs = [p for p in crawl.load_chain_products("jollypasta") if p["limited_kind"] == "定番"]
+            self.assertEqual(len(regs), 26)  # 定番の前菜+25件がそろう
 
     def test_abbreviated_name_gets_recording_start(self):
         # 牡蠣のアヒージョは記事本文で略記される想定(フィクスチャでは名前自体が出ない)。開始日は取れない
@@ -1396,8 +1426,14 @@ class TestJollypastaCrawl(unittest.TestCase):
                       "定番のパンナコッタも一緒にお楽しみいただけます。<br>"
                       "★「焼きリンゴとバニラアイスのパイ」")))
             run_chain(crawl.crawl_jollypasta, site, "2026-11-25")
-            self.assertEqual(ids("jollypasta"), ["dolce-d_applepie", "season-r_oyster_ajillo",
+            self.assertEqual(ids("jollypasta"), ["appetizer-a_teiban", "dolce-d_applepie",
+                                                 "dolce-d_panna_cotta", "season-r_oyster_ajillo",
                                                  "season-r_oyster_butter", "season-r_soup_oystercream"])
+            # パンナコッタはフェア商品としては拾われない(定番として、開始日なしで記録される)
+            panna = helpers.prod("jollypasta", "dolce-d_panna_cotta")
+            self.assertEqual(panna["limited_kind"], "定番")
+            self.assertEqual(panna["fair"], "ドルチェ")
+            self.assertIsNone(panna["launch_date"])
 
     def test_placeholder_fair_does_not_overwrite_saved_fair(self):
         # フェア記事が一覧・取得上限の範囲から落ちた回でも、保存済みの具体的なフェア名は
