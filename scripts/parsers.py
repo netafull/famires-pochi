@@ -220,6 +220,68 @@ def parse_dennys_fair_page(html: str, fair_path: str) -> dict:
     return {"title": clean_text(t.group(1)), "items": items}
 
 
+DENNYS_REGULAR_PAGES = [
+    ("/menu/hamburg/", "ハンバーグ"),
+    ("/menu/steak/", "ステーキ"),
+    ("/menu/pasta/", "パスタ"),
+    ("/menu/noodle/", "麺類"),
+    ("/menu/rice/", "ごはん"),
+    ("/menu/salad/", "サラダ"),
+    ("/menu/side/", "サイドメニュー"),
+    ("/menu/dessert/", "デザート"),
+    ("/menu/kids/", "おこさまメニュー"),
+    ("/menu/alcohol/", "アルコール"),
+    ("/menu/takeout/", "テイクアウト"),
+    ("/menu/morning/", "モーニング"),
+    ("/menu/goodmorning/", "モーニング"),
+    # 対象外: ランチのセット組み立てページ(昼デニ等。価格が画像の alt のみ)、
+    # ドリンクバー・ちょい飲み・おこのみ(この形式の商品が無い)、店舗別ページ(2026-11-30確認)
+]
+
+
+def parse_dennys_grand_page(html: str, page_path: str) -> dict:
+    """グランドメニューのカテゴリページから {title, items:[{pid, name, price, price_excl_tax, link}]}。
+    商品は <h2 class="menu-title">名前<span class="menu-price">900円（税込990円）</span></h2>。
+    詳細ページへのリンクは、h2 を包む <a class="mc-linkarea"> の href(相対パス)から取る。
+    識別キーはリンクがあればそのパス(/menu/ を外す)、無ければページのスラッグ＋商品名のハッシュ
+    (フェア側と同じ付け方)。ページ名(h1.label)が無ければ ValueError(構造変更の疑い)。"""
+    h = _strip_comments(html)
+    t = re.search(r'<h1[^>]*class="[^"]*label[^"]*"[^>]*>(.*?)</h1>', h, re.S)
+    if not t:
+        raise ValueError("デニーズ: グランドページの題名(h1.label)が見つからない")
+    anchors = []
+    for m in re.finditer(r'<a\s[^>]*class="[^"]*mc-linkarea[^"]*"[^>]*>', h):
+        href = re.search(r'href="([^"]+)"', m.group(0))
+        end = h.find("</a>", m.end())
+        if href and end > 0:
+            anchors.append((m.start(), end, href.group(1)))
+    slug = page_path.strip("/").split("/")[-1]
+    items, seen = [], set()
+    for m in re.finditer(r'<h2 class="menu-title">(.*?)</h2>', h, re.S):
+        pm = re.search(r'<span class="menu-price">(.*?)</span>', m.group(1), re.S)
+        if not pm:
+            continue
+        pp = parse_price_pair(pm.group(1))
+        name = _dennys_name(m.group(1)[:pm.start()])
+        if not pp or not name:
+            continue
+        link = None
+        for s, e, href in anchors:
+            if s < m.start() < e:
+                if href.startswith("/"):
+                    link = href if href.endswith("/") else href + "/"
+                elif not href.startswith("../"):
+                    link = page_path + href
+                break
+        pid = (re.sub(r"[^A-Za-z0-9_\-]+", "-", link.strip("/")[len("menu/"):]).strip("-") if link
+               else stable_id(slug, name))
+        if pid in seen:
+            continue
+        seen.add(pid)
+        items.append({"pid": pid, "name": name, "price_excl_tax": pp[0], "price": pp[1], "link": link})
+    return {"title": clean_text(t.group(1)), "items": items}
+
+
 def parse_dennys_news(html: str) -> list[dict]:
     """/news/(HTML)の一覧から [{date: YYYY-MM-DD, title, text, url}]。title は見出し、text はリード文。
     PDF の本文は読まない。構造が違えば空のリスト(発売日なしで続行)。"""

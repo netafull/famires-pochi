@@ -48,7 +48,8 @@ python3 -m unittest discover -s tests       # 公式ページの最小限の写�
 
 - robots.txt は404（制限なし）。ボット対策なし。UAは自前（`FamiresPochi/1.0 (+https://famires.netaful.jp/)`）。
 - `/menu/` の **FAIR欄（`<ul class="fairArea">`）** から各フェアページ（例 `/menu/oimo/` `/menu/collaboration17/`）のリンクを**毎回たどる**（ページ名は固定でない）。
-  欄の外（グランドメニュー等の定番）は対象外。HTMLコメントで無効化されている部分は読まない（「新登場」「期間限定」バッジはコメントなので使わない）。
+  HTMLコメントで無効化されている部分は読まない（「新登場」「期間限定」バッジはコメントなので使わない）。
+- **定番（2026-11-30から）**: グランドメニューのカテゴリページ13件（`/menu/{hamburg,steak,pasta,noodle,rice,salad,side,dessert,kids,alcohol,takeout,morning,goodmorning}/`）を読み、フェアに無い商品を `limited_kind="定番"`・fair=ページの見出し（h1.label）で記録する。グランドページの形式はフェアページと違い、商品は **`<h2 class="menu-title">名前<span class="menu-price">900円（税込990円）</span></h2>`** で、詳細ページへのリンクは h2 を包む `<a class="mc-linkarea">` の相対 href から取る。開始日は付けない。表示は他チェーンと同じく記録だけ先行する。新規の定番は1回の巡回で `dennys_regular_max_new_per_run`（20）件からその回の新規フェア件数を引いた分まで。記録済みのフェア商品は定番側では扱わない（フェア名の書き換えと、フェアの終了判定の妨げを防ぐ）。定番どうしの重複はIDだけで除く（テイクアウトは店内と別IDで記録する）。ページ単位の失敗は、その回は終了判定をしない。定番が1件も読めなかった回と、記録済みの定番があるページが0件になった回は、記録済みの定番を終了判定から守る。対象外：ランチのセット組み立てページ（昼デニ等。価格が画像の alt のみ）、ドリンクバー・ちょい飲み・おこのみ（この形式の商品が無い）、店舗別ページ、モーニングの別形式ページ（gs-morning 等、この形式の商品が無い）。
 - 各フェアページから **`<p class="menuTitle">` + `<p class="price">「1,790円（税込1,969円）」`** の組と、セット欄の `<dt>名前</dt><dd>価格</dd>` を商品として取る。
   ルビ・`<br>` は名前に混ぜない。ページ名は `h1.label`（フェア名）。
 - **識別キー**: 商品ページへのリンク（`/menu/dessert/sweet-potato-sundae/`）があればそのパス（`dessert-sweet-potato-sundae`）、無ければ「フェアのパス＋正規化した商品名」のハッシュ（`collaboration17-4b2a681e04`）。
