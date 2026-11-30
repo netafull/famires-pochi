@@ -475,6 +475,23 @@ class TestDennysCrawl(unittest.TestCase):
             self.assertEqual(p["fair"], "蜜いもデザート")
             self.assertEqual(p["limited_kind"], "フェア")
 
+    def test_ended_fair_item_on_grand_page_is_rerecorded_as_regular(self):
+        # フェアが終了したあともグランドページに残っている商品は、定番として記録し直す
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_site(), "2026-11-23")
+            dessert = {"/menu/dessert/": ("デザート", [
+                ("蜜いものザ・サンデー～紅天使使用", 1790, 1969, "sweet-potato-sundae/")])}
+            only_collab = [("/menu/collaboration17/", "飯田商店監修「味噌らぁ麺」")]
+            run_chain(crawl.crawl_dennys, dennys_site(fairs=only_collab, regulars=dessert), "2026-11-24")
+            run_chain(crawl.crawl_dennys, dennys_site(fairs=only_collab, regulars=dessert), "2026-11-25")
+            p = helpers.prod("dennys", "dessert-sweet-potato-sundae")
+            self.assertEqual(p["status"], "ended")
+            run_chain(crawl.crawl_dennys, dennys_site(fairs=only_collab, regulars=dessert), "2026-11-26")
+            p = helpers.prod("dennys", "dessert-sweet-potato-sundae")
+            self.assertEqual(p["limited_kind"], "定番")
+            self.assertEqual(p["status"], "on_sale")
+            self.assertEqual(p["fair"], "デザート")
+
     def test_regular_page_failure_stops_end_judgment(self):
         with TempData():
             run_chain(crawl.crawl_dennys, dennys_site(), "2026-11-23")
@@ -838,6 +855,23 @@ class TestBigboyCrawl(unittest.TestCase):
             self.assertIsNone(reg["launch_date"])
             self.assertIsNone(reg["launch_date_source"])
 
+    def test_fair_item_moving_to_regular_section_becomes_regular(self):
+        # フェア欄から外れて定番の欄にだけ残った商品は、定番として扱う
+        with TempData():
+            run_chain(crawl.crawl_bigboy,
+                      bigboy_site(items=[("季節のバーガー", [("", 900, 990)]),
+                                         ("別の季節バーガー", [("", 800, 880)])]), "2026-11-23")
+            p = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "季節のバーガー"][0]
+            self.assertEqual(p["limited_kind"], "フェア")
+            site = bigboy_site(items=[("別の季節バーガー", [("", 800, 880)])])
+            site.set(B_MENU, S.bigboy_grand_menu([("別の季節バーガー", [("", 800, 880)])],
+                                                 regular_items=[("季節のバーガー", [("", 900, 990)])]))
+            run_chain(crawl.crawl_bigboy, site, "2026-11-24")
+            p = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "季節のバーガー"][0]
+            self.assertEqual(p["limited_kind"], "定番")
+            self.assertEqual(p["fair"], "大俵ハンバーグ")
+            self.assertEqual(p["status"], "on_sale")
+
     def test_regular_new_items_are_capped_per_run(self):
         many = [(f"定番{i}", [("", 900, 990)]) for i in range(25)]
         site = FakeSite()
@@ -971,6 +1005,13 @@ class TestJoyfullCrawl(unittest.TestCase):
             self.assertEqual(helpers.prod("joyfull", "901")["fair"], "テイクアウトメニュー")
             # 定番の商品ページは取りに行かない
             self.assertNotIn(JOYFULL + "/menu/801", site.calls)
+
+    def test_fair_item_with_failed_detail_is_not_recorded_as_regular(self):
+        # フェア一覧に載っている商品は、商品ページが取れない回でも定番として記録しない
+        with TempData():
+            site = joyfull_site(fairs={}, regular={17: [(602, "テストハンバーグコンボ", 1299, 1428)]})
+            run_chain(crawl.crawl_joyfull, site, "2026-11-23")
+            self.assertNotIn("602", ids("joyfull"))
 
     def test_regular_dedup_first_category_wins(self):
         with TempData():
@@ -1243,6 +1284,13 @@ class TestSteakdonCrawl(unittest.TestCase):
             self.assertIsNone(p["launch_date"])
             self.assertEqual(p["source_list"], ["www.steak-don.jp/fmenu_list.html?fmenu_categ_id=13"])
             self.assertEqual(helpers.prod("steakdon", "2002")["fair"], "デザート")
+
+    def test_regular_category_title_drops_time_note(self):
+        # 見出しの「17時まで実施！」のような注記は、カテゴリ名として記録しない
+        with TempData():
+            regular = {17: ("ランチメニュー 17時まで実施！", [("2003", "ランチステーキ", "1,000円（税込1,100円）")])}
+            run_chain(crawl.crawl_steakdon, steakdon_site(regular=regular), "2026-11-23")
+            self.assertEqual(helpers.prod("steakdon", "2003")["fair"], "ランチメニュー")
 
     def test_regular_new_items_are_capped_per_run(self):
         many = [(str(3000 + i), f"定番{i}", "1,000円（税込1,100円）") for i in range(20)]

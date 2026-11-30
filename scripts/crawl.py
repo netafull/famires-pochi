@@ -740,7 +740,10 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
                 key = parsers.normalize_name(it["name"])
                 if it["pid"] in entries or key in fair_names:
                     continue
-                if it["pid"] in saved and saved[it["pid"]].get("limited_kind") != "定番":
+                if (it["pid"] in saved and saved[it["pid"]].get("limited_kind") != "定番"
+                        and saved[it["pid"]].get("status") != "ended"):
+                    # 記録済みのフェア商品は定番側では扱わない。ただしフェアが終了した商品は、
+                    # 定番メニューに残っていれば定番として記録し直す(refresh で種別を切り替える)
                     continue
                 if it["pid"] not in saved:
                     new_regular += 1
@@ -783,6 +786,8 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
         return p
 
     def refresh(p, e):
+        if e.get("regular") and p.get("limited_kind") != "定番":
+            p["limited_kind"] = "定番"  # フェアが終わって定番メニューに残った商品は、定番として扱う
         p["fair"] = e["fair"]
         p["price_excl_tax"] = e["price_excl_tax"]
         if e["official_url"] != p.get("official_url"):
@@ -1044,6 +1049,8 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
         return p
 
     def refresh(p, e):
+        if e.get("regular") and p.get("limited_kind") != "定番":
+            p["limited_kind"] = "定番"  # フェアが終わって定番メニューに残った商品は、定番として扱う
         p["fair"] = e["fair"]
         p["price_excl_tax"] = e["price_excl_tax"]
         p["price_variants"] = e["price_variants"] or None
@@ -1302,6 +1309,7 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
             print(f"[warn] joyfull: 表示{page['declared_count']}件のうち{len(page['items'])}件しか価格が取れない"
                   "(構造変更の疑い)", file=sys.stderr)
             complete = False
+        fair_list_pids = {it["pid"] for it in page["items"]}
         for it in page["items"]:
             url = JOYFULL_BASE + it["link"]
             saved = load_product(chain, it["pid"])
@@ -1359,7 +1367,9 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
                 complete = False
             regular_items_total += len(rpage["items"])
             for it in rpage["items"]:
-                if it["pid"] in entries:
+                if it["pid"] in entries or it["pid"] in fair_list_pids:
+                    # フェアの一覧に載っている商品は定番側では扱わない(商品ページが取れない回に
+                    # 定番として記録されてしまうのを防ぐ)
                     continue
                 entry = {
                     "pid": it["pid"], "name": it["name"], "price": it["price"], "price_max": None,
@@ -1409,6 +1419,8 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
         return p
 
     def refresh(p, e):
+        if e.get("regular") and p.get("limited_kind") != "定番":
+            p["limited_kind"] = "定番"  # フェアが終わって定番メニューに残った商品は、定番として扱う
         if e["fair"]:
             p["fair"] = e["fair"]
         if e["name"] and p["name"] != e["name"]:
@@ -1530,13 +1542,15 @@ def crawl_steakdon(getter, pending: dict, stats: dict, today: str | None = None)
                           f"{rpage['skipped']}件ある(未記録のものだけなので記録対象外として続行)",
                           file=sys.stderr)
             regular_items_total += len(rpage["items"])
+            # ページの見出しに付いた実施時間などの注記は落とす(「ランチメニュー 17時まで実施！」→「ランチメニュー」)
+            rtitle = re.sub(r"\s+[^ ]*実施！$", "", rpage["title"] or "")
             for it in rpage["items"]:
                 if it["pid"] in entries:
                     continue
                 entry = {
                     "pid": it["pid"], "name": it["name"], "price": it["price"], "price_max": it["price_max"],
                     "price_excl_tax": it["price_excl_tax"], "price_variants": it["price_variants"],
-                    "fair": rpage["title"], "official_url": STEAKDON_BASE + it["link"], "note": it["note"],
+                    "fair": rtitle, "official_url": STEAKDON_BASE + it["link"], "note": it["note"],
                     "regular": True, "source": f"www.steak-don.jp{path}",
                 }
                 if load_product(chain, it["pid"]) is None:
@@ -1582,6 +1596,8 @@ def crawl_steakdon(getter, pending: dict, stats: dict, today: str | None = None)
         return p
 
     def refresh(p, e):
+        if e.get("regular") and p.get("limited_kind") != "定番":
+            p["limited_kind"] = "定番"  # フェアが終わって定番メニューに残った商品は、定番として扱う
         p["fair"] = e["fair"]
         p["price_excl_tax"] = e["price_excl_tax"]
         p["price_variants"] = e["price_variants"]
