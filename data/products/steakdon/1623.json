@@ -1,0 +1,47 @@
+{
+ "chain": "steakdon",
+ "product_id": "1623",
+ "name": "ミックスビーフコンボ",
+ "category": null,
+ "fair": "ハンバーグ",
+ "price": 2508,
+ "price_excl_tax": 2280,
+ "price_max": 2728,
+ "price_note": "税込。税抜は公式サイトの表示",
+ "price_variants": [
+  {
+   "label": "130g",
+   "price": 2508
+  },
+  {
+   "label": "200g",
+   "price": 2728
+  }
+ ],
+ "launch_date": null,
+ "launch_date_source": null,
+ "news_title": null,
+ "news_url": null,
+ "news_date": null,
+ "listed_at": null,
+ "planned_end_text": null,
+ "limited_kind": "定番",
+ "stores_note": null,
+ "official_url": "https://www.steak-don.jp/fmenu_detail.html?fmenu_item_id=1623",
+ "first_seen_at": "2026-12-01T07:17:22+09:00",
+ "last_seen_at": "2026-12-01",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-12-01",
+   "price": 2508,
+   "price_max": 2728
+  }
+ ],
+ "launch_search_runs": 0,
+ "source_list": [
+  "www.steak-don.jp/fmenu_list.html?fmenu_categ_id=13"
+ ]
+}
