@@ -255,7 +255,11 @@ def period_text(item: dict, detailed: bool = False) -> str:
     start = item.get("launch_date")
     listed = listed_date(item)
     first = season_observed_start(item)
-    if start:
+    if is_regular(item):
+        # 定番は記録開始日で出す。フェアから切り替わった商品は開始日が残っているが、
+        # それを発売日のように出さない(値は消さずに残す)
+        head = f"{first}（記録開始日）"
+    elif start:
         head = start
     elif listed:
         head = f"{listed}（公式サイト掲載日）"
@@ -1145,6 +1149,8 @@ def _ymd_label(d: str, suffix: str, with_day: bool) -> str | None:
 
 
 def _date_qualifier(item: dict, with_day: bool) -> str | None:
+    if is_regular(item):
+        return _ymd_label(season_observed_start(item), "記録開始", with_day)
     if item.get("launch_date"):
         return _ymd_label(item["launch_date"], "発売", with_day)
     if listed_date(item):
@@ -1377,7 +1383,8 @@ def jp_date_jiten(d: str) -> str:
 def render_facts(item: dict) -> str:
     rows = [("販売期間", period_text(item, detailed=True))]
     if item.get("fair"):
-        rows.append(("フェア", item["fair"]))
+        # 定番では fair にカテゴリ名が入っているので、行の名前を「カテゴリ」にする
+        rows.append(("カテゴリ" if is_regular(item) else "フェア", item["fair"]))
     if item.get("price_excl_tax") is not None:
         rows.append(("税抜価格", f"{item['price_excl_tax']:,}円"))
     if item.get("category"):

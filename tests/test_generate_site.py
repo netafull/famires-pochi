@@ -42,6 +42,11 @@ class TestPriceAndPeriod(unittest.TestCase):
         self.assertEqual(G.period_text(item()), "2026-11-23（記録開始日）〜 販売中")
         self.assertEqual(G.period_text(item(launch_date="2026-10-28")), "2026-10-28〜 販売中")
 
+    def test_period_for_regular_ignores_launch_date(self):
+        # フェアから切り替わった定番は開始日が残っているが、販売期間は記録開始日で出す
+        it = item(limited_kind="定番", launch_date="2026-10-28")
+        self.assertEqual(G.period_text(it), "2026-11-23（記録開始日）〜 販売中")
+
     def test_ended_period_says_observed(self):
         it = item(status="ended", ended_observed_at="2026-12-20")
         self.assertEqual(G.period_text(it), "2026-11-23（記録開始日）〜2026-12-20")
@@ -230,7 +235,7 @@ class TestSiteFiles(unittest.TestCase):
             (base / "docs").mkdir()
             fair = item(chain="bigboy", pid="grand-fair", name="期間限定バーガー")
             reg = item(chain="bigboy", pid="grand-reg", name="定番ハンバーグ",
-                       limited_kind="定番", fair="大俵ハンバーグ")
+                       limited_kind="定番", fair="大俵ハンバーグ", launch_date="2026-10-01")
             (base / "data" / "products" / "bigboy" / "a.json").write_text(json.dumps(fair, ensure_ascii=False), encoding="utf-8")
             (base / "data" / "products" / "bigboy" / "b.json").write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
             with mock.patch.object(G, "PRODUCTS", base / "data" / "products"), mock.patch.object(G, "DOCS", base / "docs"):
@@ -243,6 +248,12 @@ class TestSiteFiles(unittest.TestCase):
             self.assertIn("定番ハンバーグ", chain_page)
             item_page = (base / "docs" / "items" / "bigboy-grand-reg.html").read_text(encoding="utf-8")
             self.assertIn("定番メニューとして記録しています", item_page)
+            # 定番の商品ページでは、カテゴリ名は「フェア」の欄ではなく「カテゴリ」の欄に出す
+            self.assertIn("<th>カテゴリ</th><td>大俵ハンバーグ</td>", item_page)
+            self.assertNotIn("<th>フェア</th>", item_page)
+            # 開始日が残っていても、販売期間は記録開始日で出す
+            self.assertIn("2026-11-23（記録開始日）〜 販売中", item_page)
+            self.assertNotIn("2026-10-01〜", item_page)
             self.assertIn("定番ハンバーグ", (base / "docs" / "search-index.json").read_text(encoding="utf-8"))
             self.assertIn("grand-reg", (base / "docs" / "sitemap.xml").read_text(encoding="utf-8"))
 
