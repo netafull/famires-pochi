@@ -42,6 +42,11 @@ class TestPriceAndPeriod(unittest.TestCase):
         self.assertEqual(G.period_text(item()), "2026-11-23（記録開始日）〜 販売中")
         self.assertEqual(G.period_text(item(launch_date="2026-10-28")), "2026-10-28〜 販売中")
 
+    def test_period_for_regular_ignores_launch_date(self):
+        # フェアから切り替わった定番は開始日が残っているが、販売期間は記録開始日で出す
+        it = item(limited_kind="定番", launch_date="2026-10-28")
+        self.assertEqual(G.period_text(it), "2026-11-23（記録開始日）〜 販売中")
+
     def test_ended_period_says_observed(self):
         it = item(status="ended", ended_observed_at="2026-12-20")
         self.assertEqual(G.period_text(it), "2026-11-23（記録開始日）〜2026-12-20")
@@ -221,24 +226,36 @@ class TestSiteFiles(unittest.TestCase):
             self.assertEqual((base / "docs" / "CNAME").read_text(), "famires.netaful.jp\n")
             self.assertTrue((base / "docs" / "items" / "dennys-dessert-sweet-potato-sundae.html").is_file())
 
-    def test_regular_items_are_recorded_but_not_shown(self):
-        # 定番は記録だけ先行し、サイトには出さない(2026-11-29 オーナー決定 (a))
+    def test_regular_items_are_shown_in_the_regular_section(self):
+        # 定番はトップには混ぜず、チェーン別ページの「定番メニュー」の節・商品ページ・
+        # 検索・サイトマップに出す(2026-11-30から。ファストフードポチと同じ方針)
         with tempfile.TemporaryDirectory() as t:
             base = Path(t)
             (base / "data" / "products" / "bigboy").mkdir(parents=True)
             (base / "docs").mkdir()
             fair = item(chain="bigboy", pid="grand-fair", name="期間限定バーガー")
             reg = item(chain="bigboy", pid="grand-reg", name="定番ハンバーグ",
-                       limited_kind="定番", fair="大俵ハンバーグ")
+                       limited_kind="定番", fair="大俵ハンバーグ", launch_date="2026-10-01")
             (base / "data" / "products" / "bigboy" / "a.json").write_text(json.dumps(fair, ensure_ascii=False), encoding="utf-8")
             (base / "data" / "products" / "bigboy" / "b.json").write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
             with mock.patch.object(G, "PRODUCTS", base / "data" / "products"), mock.patch.object(G, "DOCS", base / "docs"):
                 self.assertEqual(G.main(), 0)
             self.assertTrue((base / "docs" / "items" / "bigboy-grand-fair.html").is_file())
-            self.assertFalse((base / "docs" / "items" / "bigboy-grand-reg.html").exists())
+            self.assertTrue((base / "docs" / "items" / "bigboy-grand-reg.html").is_file())
             self.assertNotIn("定番ハンバーグ", (base / "docs" / "index.html").read_text(encoding="utf-8"))
-            self.assertNotIn("定番ハンバーグ", (base / "docs" / "search-index.json").read_text(encoding="utf-8"))
-            self.assertNotIn("grand-reg", (base / "docs" / "sitemap.xml").read_text(encoding="utf-8"))
+            chain_page = (base / "docs" / "chains" / "bigboy" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("定番メニュー（1品）", chain_page)
+            self.assertIn("定番ハンバーグ", chain_page)
+            item_page = (base / "docs" / "items" / "bigboy-grand-reg.html").read_text(encoding="utf-8")
+            self.assertIn("定番メニューとして記録しています", item_page)
+            # 定番の商品ページでは、カテゴリ名は「フェア」の欄ではなく「カテゴリ」の欄に出す
+            self.assertIn("<th>カテゴリ</th><td>大俵ハンバーグ</td>", item_page)
+            self.assertNotIn("<th>フェア</th>", item_page)
+            # 開始日が残っていても、販売期間は記録開始日で出す
+            self.assertIn("2026-11-23（記録開始日）〜 販売中", item_page)
+            self.assertNotIn("2026-10-01〜", item_page)
+            self.assertIn("定番ハンバーグ", (base / "docs" / "search-index.json").read_text(encoding="utf-8"))
+            self.assertIn("grand-reg", (base / "docs" / "sitemap.xml").read_text(encoding="utf-8"))
 
 
 class TestAdsAndAnalytics(unittest.TestCase):
