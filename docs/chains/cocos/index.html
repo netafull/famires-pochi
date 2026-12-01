@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ココスの期間限定メニュー一覧（発売日順）｜ファミレスポチ</title>
-<meta name="description" content="ココスの期間限定メニュー9件（販売中8件）を発売日順に記録。最近の新商品は「勤労感謝の芋栗かぼちゃクレープ」「たっぷり牡蠣のクリームスープパスタ 海老とアボカドのブルスケッタセット」など。価格を掲載。">
+<meta name="description" content="ココスの期間限定メニュー12件（販売中11件）を発売日順に記録。最近の新商品は「ココスの濃厚ビーフシチュー＆ココッシュプレート」など。価格を掲載。">
 <link rel="canonical" href="https://famires.netaful.jp/chains/cocos/">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-D8F2T2XB5W"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-D8F2T2XB5W');</script>
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ココスの期間限定メニュー一覧（発売日順）｜ファミレスポチ">
-<meta property="og:description" content="ココスの期間限定メニュー9件（販売中8件）を発売日順に記録。最近の新商品は「勤労感謝の芋栗かぼちゃクレープ」「たっぷり牡蠣のクリームスープパスタ 海老とアボカドのブルスケッタセット」など。価格を掲載。">
+<meta property="og:description" content="ココスの期間限定メニュー12件（販売中11件）を発売日順に記録。最近の新商品は「ココスの濃厚ビーフシチュー＆ココッシュプレート」など。価格を掲載。">
 <meta property="og:url" content="https://famires.netaful.jp/chains/cocos/">
 <meta property="og:site_name" content="ファミレスポチ">
 <meta property="og:locale" content="ja_JP">
@@ -71,6 +71,10 @@ h2, h1.pt { font-size: 18px; padding-left: 10px; border-left: 4px solid var(--ac
 .sort-bar select, .sort-bar input { font-size: 13px; padding: 5px 8px; border-radius: 6px;
   border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; }
 .chain-group h3 { font-size: 15px; margin: 18px 0 8px; padding-left: 8px; border-left: 4px solid var(--line); }
+.regular-menu { margin-top: 28px; }
+.regular-menu h2 { font-size: 17px; margin: 0 0 6px; }
+.regular-menu .lead { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+.regular-menu h3 { font-size: 15px; margin: 18px 0 8px; padding-left: 8px; border-left: 4px solid var(--line); }
 .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .item { display: block; background: var(--card); border: 1px solid var(--line);
   border-radius: 10px; padding: 12px; text-decoration: none; }
@@ -192,7 +196,7 @@ footer { max-width: 980px; margin: 0 auto; padding: 16px; color: var(--muted); f
 <body>
 <header>
 <div class="site-title"><a data-google-vignette="false" href="/"><img src="/assets/logo.png" alt="" width="44" height="44">ファミレスポチ</a></div>
-<p>デニーズ・ジョナサン・ココス・ビッグボーイ・ジョイフル・ステーキのどん・ジョリーパスタの期間限定フェアのメニューを毎日記録し、フェアが終わって公式サイトから消えても、価格・販売期間を後から確認できるアーカイブ。</p>
+<p>デニーズ・ジョナサン・ココス・ビッグボーイ・ジョイフル・ステーキのどん・ジョリーパスタの期間限定フェアと定番メニューを毎日記録し、フェアが終わって公式サイトから消えても、価格・販売期間を後から確認できるアーカイブ。</p>
 </header>
 <div class="ad-slot">
 <ins class="adsbygoogle"
@@ -203,7 +207,7 @@ footer { max-width: 980px; margin: 0 auto; padding: 16px; color: var(--muted); f
      data-full-width-responsive="true"></ins>
 </div>
 <main>
-<h1 class="pt">ココスの期間限定メニュー (9件・販売中8件)</h1>
+<h1 class="pt">ココスの期間限定メニュー (12件・販売中11件)</h1>
 <nav class="crumbs" aria-label="パンくずリスト"><a data-google-vignette="false" href="/">トップ</a> &gt; <span aria-current="page">ココス</span></nav>
 <div class="sort-bar">
 <label>並び替え: <select id="sort-select"><option value="date">開始日順</option></select></label>
@@ -211,8 +215,32 @@ footer { max-width: 980px; margin: 0 auto; padding: 16px; color: var(--muted); f
 <label>絞り込み: <select id="chain-filter"><option value="all">すべて</option><option value="dennys">デニーズ</option><option value="jonathan">ジョナサン</option><option value="cocos">ココス</option><option value="bigboy">ビッグボーイ</option><option value="joyfull">ジョイフル</option><option value="steakdon">ステーキのどん</option><option value="jollypasta">ジョリーパスタ</option></select></label>
 </div>
 <section class="chain-group" data-chain="cocos">
-<h3>ココス (<span class="cnt">9</span>件)</h3>
+<h3>ココス (<span class="cnt">12</span>件)</h3>
 <div class="grid" data-sortable>
+<a data-google-vignette="false" class="item" href="/items/cocos-monthly12-foilpack_monthly2612.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ソフトシェルシュリンプの濃厚ビスク包み焼きハンバーグ</div>
+  <div class="price">1,419円（税込）</div>
+  <div class="meta">2026-12-01〜 販売中・今月のグルメ～12月～</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-monthly12-foilpackset_monthly2612.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/bento.svg" width="32" height="32" alt="弁当・ごはん" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ソフトシェルシュリンプの濃厚ビスク包み焼きハンバーグ 石窯パンorライス付き</div>
+  <div class="price">1,529円（税込）</div>
+  <div class="meta">2026-12-01〜 販売中・今月のグルメ～12月～</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-monthly12-stew_cocoshe_monthly2612.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ココスの濃厚ビーフシチュー＆ココッシュプレート</div>
+  <div class="price">1,419円（税込）</div>
+  <div class="meta">2026-12-01〜 販売中・今月のグルメ～12月～</div>
+  </div>
+</a>
 <a data-google-vignette="false" class="item" href="/items/cocos-limited_sweets-roasted_sweet_potato_crepe2611.html"
    data-date="2026-11-19" data-chain="cocos" data-status="ended">
   <img class="cat-icon" src="/assets/icons/cat/sweets.svg" width="32" height="32" alt="スイーツ" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-ended">終了</span>
@@ -283,6 +311,315 @@ footer { max-width: 980px; margin: 0 auto; padding: 16px; color: var(--muted); f
   <div class="t">マロンとチョコのパフェ</div>
   <div class="price">1,419円（税込）</div>
   <div class="meta">2026-10-13〜 販売中・マロンフェア</div>
+  </div>
+</a>
+</div>
+</section>
+<section class="regular-menu" id="regular">
+<h2>定番メニュー（37品）</h2>
+<p class="lead">定番メニューは記録を始めた日から、価格の変わった日を残しています。</p>
+<h3>ステーキ（6品）</h3>
+<div class="grid">
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-steak-mushroom_chicken2609.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">きのこクリームのチキンステーキ～温野菜添え～</div>
+  <div class="price">1,199円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-steak-cutsteak2203.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">カットステーキ 130g</div>
+  <div class="price">1,529円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-steak-cutsteak_double2406.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">カットステーキお肉2倍 260g</div>
+  <div class="price">2,299円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-steak-chicken2203.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">チキンステーキ</div>
+  <div class="price">869円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-steak-sirloinsteak2312.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">厚切り!!サーロインステーキ</div>
+  <div class="price">2,849円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-steak-radish_chicken2203.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">山盛り!!鬼おろしチキンステーキ</div>
+  <div class="price">1,089円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+</div>
+<h3>ハンバーグ（24品）</h3>
+<div class="grid">
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-mini_mushroom_spinach_foilpack2609.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">2種きのことほうれん草の濃厚ビーフシチュー包み焼きハンバーグ110g</div>
+  <div class="price">1,199円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-mushroom_spinach_foilpack2609.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">2種きのことほうれん草の濃厚ビーフシチュー包み焼きハンバーグ145g</div>
+  <div class="price">1,419円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-mushroom_hb2609.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">2種ソースのきのこハンバーグ～温野菜添え～</div>
+  <div class="price">1,199円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-mini_cheese_fondue_foilpack2609.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">7種チーズのフォンデュ風包み焼きハンバーグ110g</div>
+  <div class="price">1,309円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-cheese_fondue_foilpack2609.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">7種チーズのフォンデュ風包み焼きハンバーグ145g</div>
+  <div class="price">1,419円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-steamvegetable_beefstew_foilpack2609.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ごろごろ野菜のビーフシチュー包み焼きハンバーグ110g</div>
+  <div class="price">1,199円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-steamvegetable_mini_beefstew_foilpack2609.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ごろごろ野菜のビーフシチュー包み焼きハンバーグ145g</div>
+  <div class="price">1,419円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-hotspring_egg_mini_beefstew_foilpack2409.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">とろ～り玉子の濃厚ビーフシチュー包み焼きハンバーグ110g</div>
+  <div class="price">1,089円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-hotspring_egg_beefstew_foilpack2409.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">とろ～り玉子の濃厚ビーフシチュー包み焼きハンバーグ145g</div>
+  <div class="price">1,309円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-hb_cocos2203.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ココスのハンバーグ</div>
+  <div class="price">869円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-hb_cocos_double2403.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ココスのハンバーグダブル</div>
+  <div class="price">1,309円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-cheddar_cheese_hb2609.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">チェダーチーズハンバーグ</div>
+  <div class="price">1,089円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-recommend-bhb2203.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ビーフハンバーグステーキ</div>
+  <div class="price">1,089円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-bhb_cheese2203.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ビーフハンバーグステーキ チェダーチーズ</div>
+  <div class="price">1,265円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-bhb_double2509.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ビーフハンバーグステーキダブル</div>
+  <div class="price">1,969円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-hb_grated_radish2203.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/sozai.svg" width="32" height="32" alt="惣菜・揚げ物" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">山盛り!!鬼おろしハンバーグ</div>
+  <div class="price">1,089円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-granapadano_mini_beefstew_foilpack2503.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">山盛りチーズの濃厚ビーフシチュー包み焼きハンバーグ110g</div>
+  <div class="price">1,265円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-granapadano_beefstew_foilpack2503.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">山盛りチーズの濃厚ビーフシチュー包み焼きハンバーグ145g</div>
+  <div class="price">1,485円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-hb_allstar2063.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">満腹！オールスタープレート</div>
+  <div class="price">1,419円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-beefstew_foilpack_double2309.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">濃厚ビーフシチューの包み焼きハンバーグ ダブル220g</div>
+  <div class="price">1,529円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-mini_beefstew_foilpack2203.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">濃厚ビーフシチューの包み焼きハンバーグ110g</div>
+  <div class="price">979円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-croquette_mini_beefstew_foilpack2409.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">濃厚ビーフシチューの包み焼きハンバーグ110g＆カニクリームコロッケ</div>
+  <div class="price">1,188円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-beefstew_foilpack2203.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">濃厚ビーフシチューの包み焼きハンバーグ145g</div>
+  <div class="price">1,199円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-hamburg-croquette_beefstew_foilpack2409.html"
+   data-date="2026-12-01" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/soup.svg" width="32" height="32" alt="スープ・グラタン" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">濃厚ビーフシチューの包み焼きハンバーグ145g＆カニクリームコロッケ</div>
+  <div class="price">1,408円（税込）</div>
+  <div class="meta">2026-12-01（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+</div>
+<h3>パスタ（7品）</h3>
+<div class="grid">
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-pasta-bacon_spinach2609.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/pasta.svg" width="32" height="32" alt="パスタ" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ほうれん草とベーコンのバター醤油パスタ</div>
+  <div class="price">869円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-pasta-hb_bolognese2209.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/pasta.svg" width="32" height="32" alt="パスタ" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ココスのハンバーグボロネーゼ</div>
+  <div class="price">1,309円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-pasta-tomato_basil2303.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/pasta.svg" width="32" height="32" alt="パスタ" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">フレッシュバジル＆モッツァレラトマトパスタ</div>
+  <div class="price">869円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-pasta-carbonara2203.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/pasta.svg" width="32" height="32" alt="パスタ" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ベーコンの濃厚カルボナーラ</div>
+  <div class="price">979円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-pasta-mini_tomato_basil2303.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/pasta.svg" width="32" height="32" alt="パスタ" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">ミニ！フレッシュバジル＆モッツァレラトマトパスタ</div>
+  <div class="price">594円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-pasta-trabecula_pasta2609.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/pasta.svg" width="32" height="32" alt="パスタ" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">小柱と明太子のパスタ</div>
+  <div class="price">979円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
+  </div>
+</a>
+<a data-google-vignette="false" class="item" href="/items/cocos-grand-pasta-soup_spa2203.html"
+   data-date="2026-12-02" data-chain="cocos" data-status="on_sale">
+  <img class="cat-icon" src="/assets/icons/cat/pasta.svg" width="32" height="32" alt="パスタ" loading="lazy" decoding="async"><div class="item-body"><div class="badge">ココス</div><span class="st st-on">販売中</span>
+  <div class="t">魚介のスープパスタ</div>
+  <div class="price">1,199円（税込）</div>
+  <div class="meta">2026-12-02（記録開始日）〜 販売中・定番</div>
   </div>
 </a>
 </div>
