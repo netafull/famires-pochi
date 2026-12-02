@@ -21,9 +21,9 @@
  "official_url": "https://www.joyfull.co.jp/menu/527",
  "first_seen_at": "2026-11-23T20:51:33+09:00",
  "last_seen_at": "2026-12-01",
- "status": "on_sale",
- "ended_observed_at": null,
- "missed_runs": 1,
+ "status": "ended",
+ "ended_observed_at": "2026-12-03",
+ "missed_runs": 2,
  "price_history": [
   {
    "date": "2026-11-23",
@@ -34,5 +34,5 @@
  "source_list": [
   "www.joyfull.co.jp/menu?category=19"
  ],
- "last_miss_date": "2026-12-02"
+ "last_miss_date": "2026-12-03"
 }
