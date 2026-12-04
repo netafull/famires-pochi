@@ -307,6 +307,23 @@ class TestAdsAndAnalytics(unittest.TestCase):
         self.assertIn("G-D8F2T2XB5W", h)
         self.assertIn("当サイトはGoogle AdSenseを掲載し、Googleアナリティクスを使っています。いずれもCookieを使うことがあります。", h)
 
+    def test_item_page_has_header_ad_and_body_ad(self):
+        # 商品ページはヘッダー下(トップと同じ枠)と本体側の枠で2枠になる(2026-12-04)
+        h = G.render_item_page(item())
+        self.assertEqual(h.count('<div class="ad-slot">'), 2)
+        header_end = h.index("</header>")
+        crumbs = h.index('<nav class="crumbs">')
+        first_ad = h.index('<div class="ad-slot">')
+        self.assertLess(header_end, first_ad)
+        self.assertLess(first_ad, crumbs)
+
+    def test_top_page_header_ad_unchanged(self):
+        h = G.render_top([item()])
+        header_end = h.index("</header>")
+        first_ad = h.index('<div class="ad-slot">')
+        self.assertLess(header_end, first_ad)
+        self.assertLess(first_ad, h.index("<main>"))
+
     def test_disclosure_follows_actual_settings(self):
         with mock.patch.dict(G.CONFIG, {"ga_measurement_id": ""}):
             h = G.render_item_page(item())
