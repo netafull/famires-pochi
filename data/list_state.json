@@ -1,19 +1,19 @@
 {
  "bigboy": {
   "checked_at": "2026-12-04",
-  "count": 79
+  "count": 94
  },
  "cocos": {
   "checked_at": "2026-12-04",
-  "count": 85
+  "count": 104
  },
  "dennys": {
   "checked_at": "2026-12-04",
-  "count": 100
+  "count": 120
  },
  "jollypasta": {
   "checked_at": "2026-12-04",
-  "count": 87
+  "count": 107
  },
  "jonathan": {
   "checked_at": "2026-12-04",
@@ -21,10 +21,10 @@
  },
  "joyfull": {
   "checked_at": "2026-12-04",
-  "count": 110
+  "count": 130
  },
  "steakdon": {
   "checked_at": "2026-12-04",
-  "count": 63
+  "count": 78
  }
 }
