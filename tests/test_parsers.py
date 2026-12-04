@@ -93,6 +93,26 @@ class TestDennysNews(unittest.TestCase):
         self.assertEqual(P.launch_date_from_text("全8品10月28日（水）販売開始", __import__("datetime").date(2026, 11, 23)), "2026-10-28")
         self.assertEqual(P.launch_date_from_text("人気の味噌らぁ麺は進化！ 10月14日（水）スタート", __import__("datetime").date(2026, 11, 23)), "2026-10-14")
 
+    def test_planned_end_ranges(self):
+        import datetime
+        ref = datetime.date(2026, 12, 4)
+        # 終わりに年がある形
+        self.assertEqual(P.planned_end_ranges_in_text("12月16日(水)～2027年1月12日(火)期間限定", ref),
+                         [("2026-12-16", "2027-01-12")])
+        # 両方に年がある形
+        self.assertEqual(P.planned_end_ranges_in_text("2026年12月9日(水)～2027年1月12日(火)の期間限定販売", ref),
+                         [("2026-12-09", "2027-01-12")])
+        # 「から」でつなぐ形
+        self.assertEqual(P.planned_end_ranges_in_text("10月16日(金)から10月31日(土)限定", datetime.date(2026, 10, 1)),
+                         [("2026-10-16", "2026-10-31")])
+        # 年の無い年またぎは、終わりが翌年に寄る
+        self.assertEqual(P.planned_end_ranges_in_text("12月9日(水)～1月12日(火)", datetime.date(2026, 12, 1)),
+                         [("2026-12-09", "2027-01-12")])
+        # 単独の日付・「○日まで」だけでは範囲にしない
+        self.assertEqual(P.planned_end_ranges_in_text("10月28日（水）販売開始", ref), [])
+        self.assertEqual(P.planned_end_ranges_in_text("予約は12月25日まで", ref), [])
+        self.assertEqual(P.planned_end_ranges_in_text("期間限定で販売します", ref), [])
+
     def test_garbage_is_empty(self):
         self.assertEqual(P.parse_dennys_news("<html>変わった</html>"), [])
 

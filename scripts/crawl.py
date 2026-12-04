@@ -589,7 +589,16 @@ def find_launch(name: str, sources: list[dict], ref: str, all_names: list[str] |
             if launch is None and dates:
                 launch = dates[0][1]
         if launch:
-            return {"launch_date": launch, "title": s.get("title"), "url": s.get("url"), "date": s.get("date"), "via": via}
+            hit = {"launch_date": launch, "title": s.get("title"), "url": s.get("url"), "date": s.get("date"), "via": via}
+            # 同じ記事に「開始日～終了日」の範囲表記があり、開始が発売日と一致すれば終了日も拾う
+            # (デニーズのニュース見出し・リードの「12月16日(水)～2027年1月12日(火)期間限定」など)。
+            # 取り込むかどうかは呼び出し側が決める(現状はデニーズだけ)。
+            for r_start, r_end in parsers.planned_end_ranges_in_text(f"{s.get('title') or ''} {text}", d):
+                if r_start == launch:
+                    y, mo, dd = r_end.split("-")
+                    hit["planned_end_text"] = f"{int(y)}年{int(mo)}月{int(dd)}日まで"
+                    break
+            return hit
     return None
 
 
@@ -810,6 +819,10 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
             apply_launch(p, hit, "official_news")
             if hit.get("via") == "fair":
                 p["launch_date_source"] = "official_news_fair"
+            # デニーズはニュース見出し・リードに「開始日～終了日」の範囲表記があるので、
+            # 発売日と開始が一致した範囲の終了日を終了予定として取り込む(他チェーンは取り込まない)
+            if hit.get("planned_end_text") and not p.get("planned_end_text"):
+                p["planned_end_text"] = hit["planned_end_text"]
         else:
             p["launch_search_runs"] = int(p.get("launch_search_runs") or 0) + 1
 

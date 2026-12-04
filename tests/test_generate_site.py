@@ -52,8 +52,35 @@ class TestPriceAndPeriod(unittest.TestCase):
         self.assertEqual(G.period_text(it), "2026-11-23（記録開始日）〜2026-12-20")
         self.assertIn("消えたことを確認した日", G.period_text(it, detailed=True))
 
+    def test_period_detailed_says_end_not_announced(self):
+        # 終了日の公式発表が無い期間限定商品は、商品ページでその旨を明記する(2026-12-04のオーナー決定)
+        self.assertEqual(G.period_text(item(launch_date="2026-10-28"), detailed=True),
+                         "2026-10-28〜 販売中。いつまで：公式発表が見当たりません")
+        # 一覧・カード用の短い形には付けない
+        self.assertNotIn("いつまで", G.period_text(item(launch_date="2026-10-28")))
+
+    def test_period_detailed_with_planned_end(self):
+        it = item(launch_date="2026-10-28", planned_end_text="2026年12月20日まで")
+        self.assertEqual(G.period_text(it, detailed=True),
+                         "2026-10-28〜 販売中（終了予定：2026年12月20日まで）")
+
+    def test_period_detailed_regular_has_no_end_note(self):
+        # 定番メニューには「いつまで」を付けない(終了の概念が無い)
+        it = item(limited_kind="定番", launch_date="2026-10-28")
+        self.assertNotIn("いつまで", G.period_text(it, detailed=True))
+
 
 class TestItemPage(unittest.TestCase):
+    def test_item_page_says_end_not_announced(self):
+        h = G.render_item_page(item(launch_date="2026-10-28"))
+        self.assertIn("いつまで：公式発表が見当たりません", h)
+        # 終了予定が取れている商品と、定番の商品ページには出ない
+        h2 = G.render_item_page(item(launch_date="2026-10-28", planned_end_text="2026年12月20日まで"))
+        self.assertIn("（終了予定：2026年12月20日まで）", h2)
+        self.assertNotIn("いつまで：公式発表が見当たりません", h2)
+        h3 = G.render_item_page(item(limited_kind="定番", launch_date="2026-10-28"))
+        self.assertNotIn("いつまで：公式発表が見当たりません", h3)
+
     def test_facts_only_and_source_link(self):
         h = G.render_item_page(item(launch_date="2026-10-28"))
         self.assertIn("蜜いものザ・サンデー～紅天使使用", h)

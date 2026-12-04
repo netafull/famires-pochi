@@ -127,6 +127,56 @@ def launch_date_from_text(text: str | None, ref: datetime.date) -> str | None:
     return found[0][1] if found else None
 
 
+_RANGE_DATE = r"(?:(\d{4})年)?(\d{1,2})月(\d{1,2})日(?:[（(][^）)]{0,4}[）)])?"
+_RANGE_RE = re.compile(_RANGE_DATE + r"\s*(?:[～〜~]|から)\s*" + _RANGE_DATE)
+
+
+def _range_date(year: str | None, mo: str, d: str, ref: datetime.date,
+                floor: datetime.date | None = None) -> datetime.date | None:
+    """範囲表記の日付に年を補う。年が書かれていればそのまま、無ければ ref の年を当て、
+    floor(開始日)より前になる場合は翌年に寄せる(年をまたぐフェアのため)。"""
+    try:
+        if year:
+            return datetime.date(int(year), int(mo), int(d))
+        cand = datetime.date(ref.year, int(mo), int(d))
+    except ValueError:
+        return None
+    if floor is not None:
+        if cand < floor:
+            try:
+                cand = datetime.date(ref.year + 1, int(mo), int(d))
+            except ValueError:
+                return None
+        return cand
+    delta = (cand - ref).days
+    try:
+        if delta > 180:
+            cand = datetime.date(ref.year - 1, int(mo), int(d))
+        elif delta < -180:
+            cand = datetime.date(ref.year + 1, int(mo), int(d))
+    except ValueError:
+        return None
+    return cand
+
+
+def planned_end_ranges_in_text(text: str | None, ref: datetime.date) -> list[tuple[str, str]]:
+    """「M月D日～M月D日」「M月D日からM月D日」の範囲表記を [(開始ISO, 終了ISO)] で返す。
+
+    デニーズのニュース見出し・リードによくある「12月16日(水)～2027年1月12日(火)期間限定」の形。
+    単独の「○月○日まで」は範囲ではないので拾わない(別の告知の終わりと取り違えやすいため)。"""
+    t = unicodedata.normalize("NFKC", text or "")
+    out = []
+    for m in _RANGE_RE.finditer(t):
+        start = _range_date(m.group(1), m.group(2), m.group(3), ref)
+        if start is None:
+            continue
+        end = _range_date(m.group(4), m.group(5), m.group(6), ref, floor=start)
+        if end is None or end < start:
+            continue
+        out.append((start.isoformat(), end.isoformat()))
+    return out
+
+
 
 # ---------------------------------------------------------------------------
 # 共通: 価格の表記「1,790円（税込1,969円）」

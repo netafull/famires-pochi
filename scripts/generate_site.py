@@ -273,6 +273,10 @@ def period_text(item: dict, detailed: bool = False) -> str:
     s = f"{head}〜 販売中"
     if detailed and item.get("planned_end_text"):
         s += f"（終了予定：{item['planned_end_text']}）"
+    elif detailed and not is_regular(item):
+        # 終了日の公式発表が無い期間限定商品は、その旨を明記する(2026-12-04のオーナー決定)。
+        # 「いつまで」で探す人に、調べた結果(発表自体が無い)を正直に答えるため。定番には付けない
+        s += "。いつまで：公式発表が見当たりません"
     return s
 
 
