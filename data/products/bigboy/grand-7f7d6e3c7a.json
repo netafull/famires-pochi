@@ -1,0 +1,47 @@
+{
+ "chain": "bigboy",
+ "product_id": "grand-7f7d6e3c7a",
+ "name": "エビフライ",
+ "category": null,
+ "fair": "テイクアウト",
+ "price": 216,
+ "price_excl_tax": 200,
+ "price_max": 432,
+ "price_note": "税込。税抜は公式サイトの表示",
+ "price_variants": [
+  {
+   "label": "1本",
+   "price": 216
+  },
+  {
+   "label": "2本",
+   "price": 432
+  }
+ ],
+ "launch_date": null,
+ "launch_date_source": null,
+ "news_title": null,
+ "news_url": null,
+ "news_date": null,
+ "listed_at": null,
+ "planned_end_text": null,
+ "limited_kind": "定番",
+ "stores_note": "一部店舗では販売内容や価格が異なります",
+ "official_url": "https://www.bigboyjapan.co.jp/menu/grand/",
+ "first_seen_at": "2026-12-05T07:16:54+09:00",
+ "last_seen_at": "2026-12-05",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-12-05",
+   "price": 216,
+   "price_max": 432
+  }
+ ],
+ "launch_search_runs": 0,
+ "source_list": [
+  "www.bigboyjapan.co.jp/menu/grand/"
+ ]
+}
