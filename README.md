@@ -211,7 +211,7 @@ python3 -m unittest discover -s tests       # 公式ページの最小限の写�
   フッターの開示の一文は実際の設定（AdSense・GAの有無）に合わせて出る。
 - ネタフルのレビュー連携（`fetch_netaful_reviews.py`）は、タグが無いので記事の全文検索（デニーズ・ジョナサン・ココス・ビッグボーイ・ジョイフル・ステーキのどん・ジョリーパスタ）＋タイトル判定。
   ジョイフルは一般語でもあるため、タイトルに「ジョイフル」を含む記事だけを採用し、ホームセンター「ジョイフル本田」の記事は除外語（`netaful_title_excludes` の「本田」）で外す。レビュー記事のサムネイルはネタフル自身の画像。
-- アイコン類（favicon・logo・OGP）は**まだ作っていない**（`docs/assets/` には category icon だけ）。`~/Desktop/Claude/pochi-branding/` での生成はオーナー確認後。
+- アイコン類（favicon・logo・OGP）は**まだ作っていない**（`docs/assets/` には category icon だけ）。`~/Documents/Claude/Code/pochi-branding/` での生成はオーナー確認後。
 
 ## 既知の限界
 
