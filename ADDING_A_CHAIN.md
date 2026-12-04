@@ -133,7 +133,7 @@
 4. 実行。このMacの `python3`（3.9.6、`/usr/bin/python3`）で確認済み（2026-11-23時点で92件が通る）。CIは3.12。書き方は3.9でも動くものにする（パターンマッチなどは使わない）。
 
 ```bash
-cd /Users/kogure/Desktop/Claude/famires-pochi
+cd /Users/kogure/Documents/Claude/Code/famires-pochi
 python3 -m unittest discover -s tests                         # 全部
 python3 -m unittest discover -s tests -p "test_parsers.py"    # ファイル単位
 python3 -m unittest discover -s tests -k burst                # 名前で絞る
