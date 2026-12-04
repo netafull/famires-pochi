@@ -273,11 +273,21 @@ def period_text(item: dict, detailed: bool = False) -> str:
     s = f"{head}〜 販売中"
     if detailed and item.get("planned_end_text"):
         s += f"（終了予定：{item['planned_end_text']}）"
-    elif detailed and not is_regular(item):
-        # 終了日の公式発表が無い期間限定商品は、その旨を明記する(2026-12-04のオーナー決定)。
-        # 「いつまで」で探す人に、調べた結果(発表自体が無い)を正直に答えるため。定番には付けない
-        s += "。いつまで：公式発表が見当たりません"
     return s
+
+
+def end_date_note(item: dict) -> str | None:
+    """事実表の「いつまで」行の値。販売中・期間限定・終了予定が無い商品だけに出す
+    (2026-12-04のオーナー決定。「いつまで」で探す人に、調べた結果を正直に答えるため)。
+    定番(終了の概念が無い)と終了済みには出さない。
+    ココスは公式の記事本文に終了予定の発表があるのに、巡回が本文を取得していないため
+    拾えていない。「公式発表が見当たりません」と書くと事実とずれるので、
+    ココスだけ公式サイトへの確認案内にする(オーナー判断 2026-12-04)。"""
+    if is_ended(item) or is_regular(item) or item.get("planned_end_text"):
+        return None
+    if item.get("chain") == "cocos":
+        return "公式サイトでご確認ください"
+    return "公式発表が見当たりません"
 
 
 # カテゴリ名 -> アイコン(docs/assets/icons/cat/<slug>.svg)。(チェーン, カテゴリ)ではなくカテゴリ名だけで引く
@@ -1386,6 +1396,9 @@ def jp_date_jiten(d: str) -> str:
 
 def render_facts(item: dict) -> str:
     rows = [("販売期間", period_text(item, detailed=True))]
+    note = end_date_note(item)
+    if note:
+        rows.append(("いつまで", note))
     if item.get("fair"):
         # 定番では fair にカテゴリ名が入っているので、行の名前を「カテゴリ」にする
         rows.append(("カテゴリ" if is_regular(item) else "フェア", item["fair"]))

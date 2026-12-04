@@ -52,12 +52,21 @@ class TestPriceAndPeriod(unittest.TestCase):
         self.assertEqual(G.period_text(it), "2026-11-23（記録開始日）〜2026-12-20")
         self.assertIn("消えたことを確認した日", G.period_text(it, detailed=True))
 
-    def test_period_detailed_says_end_not_announced(self):
-        # 終了日の公式発表が無い期間限定商品は、商品ページでその旨を明記する(2026-12-04のオーナー決定)
+    def test_end_date_note(self):
+        # 終了日の公式発表が無い期間限定商品は、事実表に「いつまで」行を出す(2026-12-04のオーナー決定)
+        self.assertEqual(G.end_date_note(item(launch_date="2026-10-28")), "公式発表が見当たりません")
+        # 終了予定が取れている商品と終了済みの商品には出さない
+        self.assertIsNone(G.end_date_note(item(planned_end_text="2026年12月20日まで")))
+        self.assertIsNone(G.end_date_note(item(status="ended", ended_observed_at="2026-12-20")))
+        # 販売期間の文自体には付けない(事実表の別行で出す)
+        self.assertNotIn("いつまで", G.period_text(item(launch_date="2026-10-28"), detailed=True))
         self.assertEqual(G.period_text(item(launch_date="2026-10-28"), detailed=True),
-                         "2026-10-28〜 販売中。いつまで：公式発表が見当たりません")
-        # 一覧・カード用の短い形には付けない
-        self.assertNotIn("いつまで", G.period_text(item(launch_date="2026-10-28")))
+                         "2026-10-28〜 販売中")
+
+    def test_end_date_note_cocos_points_to_official_site(self):
+        # ココスは公式の記事本文に終了予定の発表があるのに巡回が拾えていないため、
+        # 「公式発表が見当たりません」とは書かず公式サイトへの確認案内にする(オーナー判断 2026-12-04)
+        self.assertEqual(G.end_date_note(item(chain="cocos")), "公式サイトでご確認ください")
 
     def test_period_detailed_with_planned_end(self):
         it = item(launch_date="2026-10-28", planned_end_text="2026年12月20日まで")
@@ -67,19 +76,24 @@ class TestPriceAndPeriod(unittest.TestCase):
     def test_period_detailed_regular_has_no_end_note(self):
         # 定番メニューには「いつまで」を付けない(終了の概念が無い)
         it = item(limited_kind="定番", launch_date="2026-10-28")
+        self.assertIsNone(G.end_date_note(it))
         self.assertNotIn("いつまで", G.period_text(it, detailed=True))
 
 
 class TestItemPage(unittest.TestCase):
     def test_item_page_says_end_not_announced(self):
         h = G.render_item_page(item(launch_date="2026-10-28"))
-        self.assertIn("いつまで：公式発表が見当たりません", h)
+        self.assertIn("<tr><th>いつまで</th><td>公式発表が見当たりません</td></tr>", h)
         # 終了予定が取れている商品と、定番の商品ページには出ない
         h2 = G.render_item_page(item(launch_date="2026-10-28", planned_end_text="2026年12月20日まで"))
         self.assertIn("（終了予定：2026年12月20日まで）", h2)
-        self.assertNotIn("いつまで：公式発表が見当たりません", h2)
+        self.assertNotIn("<th>いつまで</th>", h2)
         h3 = G.render_item_page(item(limited_kind="定番", launch_date="2026-10-28"))
-        self.assertNotIn("いつまで：公式発表が見当たりません", h3)
+        self.assertNotIn("<th>いつまで</th>", h3)
+        # ココスは公式サイトへの確認案内の行になる
+        h4 = G.render_item_page(item(chain="cocos", launch_date="2026-10-28"))
+        self.assertIn("<tr><th>いつまで</th><td>公式サイトでご確認ください</td></tr>", h4)
+        self.assertNotIn("公式発表が見当たりません", h4)
 
     def test_facts_only_and_source_link(self):
         h = G.render_item_page(item(launch_date="2026-10-28"))
