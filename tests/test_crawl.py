@@ -334,6 +334,31 @@ class TestDennysCrawl(unittest.TestCase):
             p = helpers.prod("dennys", "dessert-sweet-potato-pudding")
             self.assertEqual((p["launch_date"], p["launch_date_source"]), ("2026-10-28", "official_news_fair"))
 
+    def test_planned_end_from_news_range(self):
+        # デニーズ: リードに「開始日～終了日」の範囲があり、開始が発売日と一致すれば終了予定を取り込む
+        with TempData():
+            news = [("2026/10/14", "「蜜いものザ・サンデー」全8品10月28日（水）販売開始",
+                     "10月28日（水）～12月20日（日）期間限定で販売します"),
+                    ("2026/10/1", "デニーズ×飯田商店 監修の新境地！ 10月14日（水）スタート", "リード")]
+            run_chain(crawl.crawl_dennys, dennys_site(news=news), "2026-11-23")
+            p = helpers.prod("dennys", "dessert-sweet-potato-sundae")
+            self.assertEqual(p["launch_date"], "2026-10-28")
+            self.assertEqual(p["planned_end_text"], "2026年12月20日まで")
+            # 範囲の無い記事で始まった商品には付かない
+            c = [x for x in crawl.load_chain_products("dennys") if x["name"] == "辛味噌らぁ麺"][0]
+            self.assertIsNone(c["planned_end_text"])
+
+    def test_planned_end_not_taken_when_range_start_differs(self):
+        # 範囲の開始が発売日と違うものは別の告知の期間なので、取り込まない
+        with TempData():
+            news = [("2026/10/14", "「蜜いものザ・サンデー」全8品10月28日（水）販売開始",
+                     "キャンペーンは11月1日（日）～11月30日（月）期間限定"),
+                    ("2026/10/1", "デニーズ×飯田商店 監修の新境地！ 10月14日（水）スタート", "リード")]
+            run_chain(crawl.crawl_dennys, dennys_site(news=news), "2026-11-23")
+            p = helpers.prod("dennys", "dessert-sweet-potato-sundae")
+            self.assertEqual(p["launch_date"], "2026-10-28")
+            self.assertIsNone(p["planned_end_text"])
+
     def test_unmatched_news_leaves_recording_start(self):
         with TempData():
             news = [("2026/10/14", "全く別の発表 10月28日（水）販売開始", "")]
