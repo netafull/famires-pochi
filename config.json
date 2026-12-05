@@ -121,6 +121,10 @@
  },
  "new_burst_min": 15,
  "new_burst_ratio": 0.6,
+ "new_burst_small_list_ratio": 0.7,
+ "new_burst_small_list_floor": 3,
+ "new_burst_fair_min": 6,
+ "new_burst_fair_ratio": 0.7,
  "new_burst_min_by_chain": {
   "dennys": 20,
   "jonathan": 15,

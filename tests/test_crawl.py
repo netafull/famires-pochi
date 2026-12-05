@@ -447,17 +447,17 @@ class TestDennysCrawl(unittest.TestCase):
     def test_burst_guard_holds_a_restructure_but_allows_a_real_fair(self):
         with TempData():
             run_chain(crawl.crawl_dennys, dennys_site(), "2026-11-23")  # baseline: 5件
-            # 本物の新フェア: 新規10件(閾値20以下)は記録される
-            ten = [(f"新作{i}", 500 + i, 550 + i, f"/menu/new/item{i}/") for i in range(10)]
+            # 本物の新フェア: 新規3件(一覧8件の閾値5以下)は記録される(本番サイズの確認は test_guards.py)
+            ten = [(f"新作{i}", 500 + i, 550 + i, f"/menu/new/item{i}/") for i in range(3)]
             _, st = run_chain(crawl.crawl_dennys, dennys_site(oimo=OIMO_ITEMS + ten), "2026-11-24")
-            self.assertEqual(st["dennys"]["new_products"], 10)
+            self.assertEqual(st["dennys"]["new_products"], 3)
             # 全件のIDが変わる構造変更(新規25件 > 閾値)は保留
             many = [(f"別{i}", 500, 550, f"/menu/chg/x{i}/") for i in range(25)]
             pend, st = run_chain(crawl.crawl_dennys, dennys_site(oimo=many, collab=[]), "2026-11-25")
             self.assertEqual(st["dennys"]["new_products"], 0)
             self.assertFalse(st["dennys"]["list_ok"])
-            self.assertEqual(pend["dennys"]["_suspected_restructure"]["threshold"], 20)
-            self.assertEqual(len(ids("dennys")), 15)
+            self.assertEqual(pend["dennys"]["_suspected_restructure"]["threshold"], 17)
+            self.assertEqual(len(ids("dennys")), 8)
             self.assertTrue(all(p["status"] == "on_sale" and p["missed_runs"] == 0 for p in crawl.load_chain_products("dennys")))
 
     def test_regular_items_recorded_as_regular(self):
@@ -527,10 +527,12 @@ class TestDennysCrawl(unittest.TestCase):
             self.assertTrue(all(p["status"] == "on_sale" for p in crawl.load_chain_products("dennys")))
 
     def test_burst_threshold_values(self):
-        self.assertEqual(crawl.burst_threshold("dennys", 10), 20)
-        self.assertEqual(crawl.burst_threshold("jonathan", 10), 15)
+        self.assertEqual(crawl.burst_threshold("dennys", 140), 84)  # 本番サイズ(一覧×0.6)
+        self.assertEqual(crawl.burst_threshold("dennys", 10), 7)  # 下限20が一覧を超えるときは一覧の7割
+        self.assertEqual(crawl.burst_threshold("jonathan", 14), 9)  # 本番(下限15>一覧14で、以前は止まらなかった)
         self.assertEqual(crawl.burst_threshold("jonathan", 50), 30)  # 一覧×0.6 のほうが大きいとき
-        self.assertEqual(crawl.burst_threshold("cocos", 10), 20)
+        self.assertEqual(crawl.burst_threshold("jonathan", 3), 3)  # 最低3件
+        self.assertEqual(crawl.burst_threshold("cocos", 10), 7)
 
 
 class TestJonathanCrawl(unittest.TestCase):
@@ -741,7 +743,7 @@ class TestCocosCrawl(unittest.TestCase):
             pend, st = run_chain(crawl.crawl_cocos, cocos_site(fairs=(("別フェア", many),)), "2026-11-24")
             self.assertEqual(st["cocos"]["new_products"], 0)
             self.assertFalse(st["cocos"]["list_ok"])
-            self.assertEqual(pend["cocos"]["_suspected_restructure"]["threshold"], 20)
+            self.assertEqual(pend["cocos"]["_suspected_restructure"]["threshold"], 17)  # 一覧25件の7割(下限20は一覧を超えるので使わない)
 
     def test_regular_items_recorded_as_regular(self):
         with TempData():
@@ -958,7 +960,7 @@ class TestBigboyCrawl(unittest.TestCase):
             self.assertNotIn(B_MENU, site.calls)
 
     def test_burst_threshold_value(self):
-        self.assertEqual(crawl.burst_threshold("bigboy", 9), 15)
+        self.assertEqual(crawl.burst_threshold("bigboy", 9), 6)
         self.assertEqual(crawl.burst_threshold("bigboy", 100), 60)
 
 
@@ -1152,18 +1154,18 @@ class TestJoyfullCrawl(unittest.TestCase):
     def test_burst_guard_holds_a_restructure_but_allows_a_real_fair(self):
         with TempData():
             run_chain(crawl.crawl_joyfull, joyfull_site(), "2026-11-23")  # baseline: 3件
-            # 本物の新フェア: 新規10件(閾値20以下)は記録される
-            ten = [(700 + i, f"新作テスト{i}", 500, 550) for i in range(10)]
-            fairs = {**JOYFULL_FAIRS, **{700 + i: "新フェア" for i in range(10)}}
+            # 本物の新フェア: 新規3件(一覧6件の閾値4以下)は記録される(本番サイズの確認は test_guards.py)
+            ten = [(700 + i, f"新作テスト{i}", 500, 550) for i in range(3)]
+            fairs = {**JOYFULL_FAIRS, **{700 + i: "新フェア" for i in range(3)}}
             _, st = run_chain(crawl.crawl_joyfull, joyfull_site(items=JOYFULL_ITEMS + ten, fairs=fairs), "2026-11-24")
-            self.assertEqual(st["joyfull"]["new_products"], 10)
-            # 全件のIDが変わる構造変更(新規25件 > 閾値20)は保留
+            self.assertEqual(st["joyfull"]["new_products"], 3)
+            # 全件のIDが変わる構造変更(新規25件 > 閾値17)は保留
             many = [(800 + i, f"別テスト{i}", 500, 550) for i in range(25)]
             many_fairs = {800 + i: "別フェア" for i in range(25)}
             pend, st = run_chain(crawl.crawl_joyfull, joyfull_site(items=many, fairs=many_fairs), "2026-11-25")
             self.assertEqual(st["joyfull"]["new_products"], 0)
             self.assertFalse(st["joyfull"]["list_ok"])
-            self.assertEqual(pend["joyfull"]["_suspected_restructure"]["threshold"], 20)
+            self.assertEqual(pend["joyfull"]["_suspected_restructure"]["threshold"], 17)
 
 
 class TestTouchSeen(unittest.TestCase):
@@ -1439,7 +1441,7 @@ class TestSteakdonCrawl(unittest.TestCase):
             pend, st = run_chain(crawl.crawl_steakdon, steakdon_site(items=many), "2026-11-24")
             self.assertEqual(st["steakdon"]["new_products"], 0)
             self.assertFalse(st["steakdon"]["list_ok"])
-            self.assertEqual(pend["steakdon"]["_suspected_restructure"]["threshold"], 15)
+            self.assertEqual(pend["steakdon"]["_suspected_restructure"]["threshold"], 14)  # 一覧20件の7割
 
 
 class TestJollypastaCrawl(unittest.TestCase):
@@ -1651,7 +1653,7 @@ class TestJollypastaCrawl(unittest.TestCase):
             pend, st = run_chain(crawl.crawl_jollypasta, jollypasta_site(menu=many), "2026-11-26")
             self.assertEqual(st["jollypasta"]["new_products"], 0)
             self.assertFalse(st["jollypasta"]["list_ok"])
-            self.assertEqual(pend["jollypasta"]["_suspected_restructure"]["threshold"], 20)
+            self.assertEqual(pend["jollypasta"]["_suspected_restructure"]["threshold"], 17)
 
     def test_plain_name_in_description_is_not_picked_up(self):
         # フェア記事の説明文の中で定番の名前(パンナコッタ)が出ても、記録対象②では拾わない。

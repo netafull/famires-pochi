@@ -216,7 +216,9 @@ def touch_seen(product: dict, entry_price: int | None, entry_price_max: int | No
 
 def apply_missing(chain: str, seen_ids: set[str], today: str, stats: dict) -> None:
     """一覧取得が全部成功した回にだけ呼ぶ。一覧に居なかった販売中の商品を数え、
-    連続 MISSES_TO_END 回(別の日)見つからなければ status=ended にする。"""
+    連続 MISSES_TO_END 回(別の日)見つからなければ status=ended にする。
+    同じ日に見えた商品(last_seen_at が今日)は、その日の後の実行で見失っても数えない
+    (見えた日と見失った日が同じだと、翌朝の1回で終了になってしまうため)。"""
     for p in load_chain_products(chain):
         if p["product_id"] in seen_ids:
             continue
@@ -224,6 +226,8 @@ def apply_missing(chain: str, seen_ids: set[str], today: str, stats: dict) -> No
             continue
         if p.get("last_miss_date") == today:
             continue  # 同じ日に何度実行しても1回と数える
+        if (p.get("last_seen_at") or "")[:10] == today:
+            continue  # 今日の1回目で見えた商品は、同じ日の2回目に見失っても数えない(別の日に2回の猶予を守る)
         p["missed_runs"] = int(p.get("missed_runs") or 0) + 1
         p["last_miss_date"] = today
         if p["missed_runs"] >= MISSES_TO_END:
@@ -290,7 +294,33 @@ BURST_ESCALATE_DAYS = 3
 def burst_threshold(chain: str, list_size: int) -> int:
     lo = int((CONFIG.get("new_burst_min_by_chain") or {}).get(chain, CONFIG.get("new_burst_min", 15)))
     ratio = float(CONFIG.get("new_burst_ratio", 0.6))
+    small = int(list_size * float(CONFIG.get("new_burst_small_list_ratio", 0.7)))
+    if small < lo:
+        # 小さい一覧(ジョナサン14件など): 下限(lo)をそのまま使うと一覧件数以上になり、全件が新規でも
+        # 候補数が閾値を超えられず歯止めが働かない。一覧の7割(最低 new_burst_small_list_floor 件)にする
+        return max(int(CONFIG.get("new_burst_small_list_floor", 3)), small)
     return max(lo, int(list_size * ratio))
+
+
+def fair_burst_check(chain: str, items: dict, candidates: list[str]) -> dict | None:
+    """フェア商品だけのID体系変更を見つける(閾値が定番を含む一覧全体で決まるため、フェアだけの入れ替わりは
+    一覧全体の閾値では止まらない)。同じ回に、(1)フェアの新規候補が多く、(2)記録済みの販売中フェアが
+    同じくらい見えなくなった(=入れ替わり)ときに働く。どちらも max(new_burst_fair_min, 販売中フェア件数×
+    new_burst_fair_ratio) 以上。実績(2026-11-23〜12-05)の通常の回は、フェアの新規が最大3件・
+    1回で見えなくなったフェアが最大7件(両方が同時には起きていない)。
+    定番は同名・別カテゴリの別レコードが普通にあり、1回の新規にも上限があるので、ここでは数えない。"""
+    cand = [pid for pid in candidates if not items[pid].get("regular")]
+    on_sale_fair = [p["product_id"] for p in load_chain_products(chain)
+                    if p.get("status") == "on_sale" and p.get("limited_kind") == "フェア"]
+    if not cand or not on_sale_fair:
+        return None
+    thr = max(int(CONFIG.get("new_burst_fair_min", 6)),
+              int(len(on_sale_fair) * float(CONFIG.get("new_burst_fair_ratio", 0.7))))
+    missing = [pid for pid in on_sale_fair if pid not in items]
+    if len(cand) >= thr and len(missing) >= thr:
+        return {"new_fair": len(cand), "missing_fair": len(missing), "threshold": thr,
+                "sample": sorted(cand)[:5]}
+    return None
 
 
 def burst_filter(chain: str, items: dict, baseline: set[str] | None, pending: dict, stats: dict,
@@ -305,7 +335,8 @@ def burst_filter(chain: str, items: dict, baseline: set[str] | None, pending: di
         return items
     candidates = [pid for pid in items if pid not in baseline and load_product(chain, pid) is None]
     limit = burst_threshold(chain, len(items))
-    if len(candidates) <= limit:
+    fair_hit = fair_burst_check(chain, items, candidates)
+    if len(candidates) <= limit and fair_hit is None:
         chain_pending.pop(BURST_KEY, None)
         return items
     prev = chain_pending.get(BURST_KEY) or {}
@@ -313,15 +344,24 @@ def burst_filter(chain: str, items: dict, baseline: set[str] | None, pending: di
         days = int(prev.get("consecutive_days") or 1)
     else:
         days = int(prev.get("consecutive_days") or 0) + 1
+    if len(candidates) > limit:
+        count, threshold, sample = len(candidates), limit, sorted(candidates)[:5]
+        reason = "suspected_restructure"
+        what = f"新規候補が一度に{count}件(閾値{limit}件・一覧{len(items)}件)"
+    else:
+        count, threshold, sample = fair_hit["new_fair"], fair_hit["threshold"], fair_hit["sample"]
+        reason = "suspected_fair_id_change"
+        what = (f"フェアの新規候補が{count}件、記録済みのフェアが{fair_hit['missing_fair']}件見えなくなった"
+                f"(閾値{threshold}件)。フェアのID体系変更の疑い")
     chain_pending[BURST_KEY] = {
-        "reason": "suspected_restructure", "count": len(candidates), "threshold": limit,
+        "reason": reason, "count": count, "threshold": threshold,
         "list_size": len(items), "date": today, "consecutive_days": days,
         "first_date": prev.get("first_date") or today,
-        "sample": sorted(candidates)[:5],
+        "sample": sample,
     }
-    st["suspected_restructure"] = {"count": len(candidates), "threshold": limit, "consecutive_days": days}
+    st["suspected_restructure"] = {"count": count, "threshold": threshold, "consecutive_days": days}
     st["list_ok"] = False
-    msg = (f"[WARNING] {chain}: 新規候補が一度に{len(candidates)}件(閾値{limit}件・一覧{len(items)}件)。"
+    msg = (f"[WARNING] {chain}: {what}。"
            "公式のサイト構造変更の疑い。この回は新規を記録せず、終了判定も行わない")
     if days >= BURST_ESCALATE_DAYS:
         msg += f" [{days}日連続で保留中。運営者の判断が必要]"
@@ -406,9 +446,26 @@ class Run:
             st["list_ok"] = False
         baseline = baseline_for(chain)
         entries = burst_filter(chain, entries, baseline, self.pending, self.stats, today)
+        # 同じチェーンの既存のフェア商品(販売中・終了とも)と名前(前後の空白を除く)が完全一致する新規のフェアは、
+        # ID体系が変わった重複の疑い。重複ページを作らないよう記録せず pending に回して警告する(翌日以降も取り直す)。
+        # 同じIDが終了後に戻る「再登場」は既存レコードなので対象外。定番は、同名の別カテゴリ・別IDの
+        # 別レコードが普通にある(ジョイフルのランチ/グランド、デニーズのテイクアウト等)ので対象外。
+        fair_names: dict[str, str] = {}
+        for p in load_chain_products(chain):
+            if p.get("limited_kind") == "フェア" and (p.get("name") or "").strip():
+                fair_names.setdefault(p["name"].strip(), p["product_id"])
         for pid, e in entries.items():
             existing = load_product(chain, pid)
             is_new = existing is None
+            if is_new and not e.get("regular"):
+                nm = (e.get("name") or "").strip()
+                dup = fair_names.get(nm)
+                if nm and dup is not None and dup != pid:
+                    self.fail_detail(pid, e.get("official_url") or "",
+                                     f"duplicate_name: 既存の {dup} と商品名が同じ({nm})")
+                    print(f"[WARNING] {chain}: 新規のフェア {pid} は既存の {dup} と商品名が完全一致({nm})。"
+                          "重複ページを避けるため記録せず保留する", file=sys.stderr)
+                    continue
             if is_new:
                 product = build(e)
                 st["new_products"] += 1
