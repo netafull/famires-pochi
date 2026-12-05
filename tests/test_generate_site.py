@@ -109,9 +109,49 @@ class TestItemPage(unittest.TestCase):
 
     def test_no_description_nutrition_allergen_or_images(self):
         h = re.sub(r"<style>.*?</style>", "", G.render_item_page(item()), flags=re.S)
-        for word in ("栄養成分", "アレルゲン", "アレルギー", "kcal", "カロリー", "blockquote"):
+        for word in ("栄養成分", "アレルゲン", "kcal", "カロリー", "blockquote"):
             self.assertNotIn(word, h)
         self.assertNotRegex(h, r"<img[^>]+src=\"(?!/assets/)")  # サイトのアイコン以外の画像は無い
+
+    def test_allergy_notice_links_to_official_page(self):
+        h = G.render_item_page(item())
+        url = G.CHAIN_OFFICIAL["dennys"]["allergy_url"]
+        label = G.CHAIN_OFFICIAL["dennys"]["allergy_label"]
+        # ページ生成後にaタグへ data-google-vignette が足されるので、リンクの中身は正規表現で見る
+        m = re.search(r"<p class='note'>アレルギー情報は公式サイトでご確認ください：<a ([^>]*)>([^<]*)</a></p>", h)
+        self.assertIsNotNone(m)
+        self.assertIn(f'href="{url}" target="_blank" rel="noopener"', m[1])
+        self.assertEqual(m[2], label)
+        self.assertLess(h.index("出典："), h.index("アレルギー情報は公式サイト"))
+
+    def test_allergy_notice_every_chain_has_url(self):
+        for chain in G.CHAIN_NAME:
+            off = G.CHAIN_OFFICIAL[chain]
+            self.assertTrue(off.get("allergy_url", "").startswith("https://"), chain)
+            self.assertTrue(off.get("allergy_label"), chain)
+
+    def test_allergy_notice_without_url_has_no_link(self):
+        saved = dict(G.CHAIN_OFFICIAL["dennys"])
+        try:
+            G.CHAIN_OFFICIAL["dennys"].pop("allergy_url")
+            h = G.render_allergy_note(item())
+        finally:
+            G.CHAIN_OFFICIAL["dennys"].clear()
+            G.CHAIN_OFFICIAL["dennys"].update(saved)
+        self.assertEqual(h, "<p class='note'>アレルギー情報は公式サイトでご確認ください。</p>")
+
+    def test_allergy_notice_escapes_config_values(self):
+        saved = dict(G.CHAIN_OFFICIAL["dennys"])
+        try:
+            G.CHAIN_OFFICIAL["dennys"]["allergy_url"] = 'https://x.example/?a=1&b="2"'
+            G.CHAIN_OFFICIAL["dennys"]["allergy_label"] = "<b>ラベル</b>"
+            h = G.render_allergy_note(item())
+        finally:
+            G.CHAIN_OFFICIAL["dennys"].clear()
+            G.CHAIN_OFFICIAL["dennys"].update(saved)
+        self.assertIn("a=1&amp;b=&quot;2&quot;", h)
+        self.assertIn("&lt;b&gt;ラベル&lt;/b&gt;", h)
+        self.assertNotIn("<b>", h)
 
     def test_launch_unknown_note(self):
         self.assertIn("発売日は不明のため、記録を始めた日から表示しています", G.render_item_page(item()))

@@ -32,6 +32,7 @@ python3 -m unittest discover -s tests       # 公式ページの最小限の写�
 - 初回から、その時点でフェアに載っている商品を**全部記録**する（`data/baseline_ids.json` は2回目以降の歯止めの判定にだけ使う）。
 - 商品1件1ファイル `data/products/{dennys|jonathan|cocos|bigboy|joyfull|steakdon|jollypasta}/{id}.json`。既存ファイルは丸ごと上書きしない（初回取得が正）。更新するのは last_seen_at / status / price_history 等の追跡項目と、まだ空の開始日だけ。
 - 各商品ページに「出典：○○公式サイト（取得日）」と公式ページへのリンクを付ける。aboutに「記録しているのは事実情報だけで、説明文・画像は載せていない」と書いてある。
+- **アレルギー情報の案内（2026-12-06から）**: 全ポチ共通の方針で、アレルゲンの値は載せず、各商品ページの出典の直後に「アレルギー情報は公式サイトでご確認ください：○○公式 アレルギー情報」というリンクだけを出す（`render_allergy_note`）。リンク先とラベルは `config.json` の `chain_official.<チェーン>.allergy_url` / `allergy_label`。`allergy_url` が無いチェーンはリンクなしの文だけを出す。
 - 規約: デニーズは「ご利用に際して」（dennys.co.jp/dennys-japan/copyright.html）を確認済み（複製は私的使用の範囲まで・著作権法を超える転載は控える旨。自動取得・クローラー・営利目的の記載はなし）。
   ココスは「当サイトについて」（cocos-jpn.co.jp/aboutsite/）を2026-11-23に確認済み（一般的な著作権の注意のみ。自動取得・クローラーを名指しで禁じる条文はなし）。
   **すかいらーく（ジョナサン）の規約（corp.skylark.co.jp/sitepolicy/）は未確認**。そのため全チェーンとも事実のみを記録する。

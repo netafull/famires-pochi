@@ -64,38 +64,52 @@
   "dennys": {
    "source": "デニーズ公式サイト",
    "url": "https://www.dennys.jp/",
-   "menu_url": "https://www.dennys.jp/menu/"
+   "menu_url": "https://www.dennys.jp/menu/",
+   "allergy_url": "https://www.dennys.jp/safety/allergy/",
+   "allergy_label": "デニーズ公式 アレルギー情報"
   },
   "jonathan": {
    "source": "ジョナサン公式サイト",
    "url": "https://www.skylark.co.jp/jonathan/",
-   "menu_url": "https://www.skylark.co.jp/jonathan/menu/"
+   "menu_url": "https://www.skylark.co.jp/jonathan/menu/",
+   "allergy_url": "https://allergy.skylark.co.jp/",
+   "allergy_label": "ジョナサン公式 アレルギー情報（すかいらーくグループ）"
   },
   "cocos": {
    "source": "ココス公式サイト",
    "url": "https://www.cocos-jpn.co.jp/",
-   "menu_url": "https://www.cocos-jpn.co.jp/menu/fair/"
+   "menu_url": "https://www.cocos-jpn.co.jp/menu/fair/",
+   "allergy_url": "https://www.cocos-jpn.co.jp/tabel/",
+   "allergy_label": "ココス公式 アレルギー検索 ターベル"
   },
   "bigboy": {
    "source": "ビッグボーイ公式サイト",
    "url": "https://www.bigboyjapan.co.jp/",
-   "menu_url": "https://www.bigboyjapan.co.jp/menu/grand/"
+   "menu_url": "https://www.bigboyjapan.co.jp/menu/grand/",
+   "allergy_url": "https://www.bigboyjapan.co.jp/allergen/menu/",
+   "allergy_label": "ビッグボーイ公式 アレルゲン情報"
   },
   "joyfull": {
    "source": "ジョイフル公式サイト",
    "url": "https://www.joyfull.co.jp/",
-   "menu_url": "https://www.joyfull.co.jp/menu?category=19"
+   "menu_url": "https://www.joyfull.co.jp/menu?category=19",
+   "allergy_url": "https://www.joyfull.co.jp/disclosure",
+   "allergy_label": "ジョイフル公式 アレルゲン・栄養・原産地情報"
 
   },
   "steakdon": {
    "source": "ステーキのどん公式サイト",
    "url": "https://www.steak-don.jp/",
-   "menu_url": "https://www.steak-don.jp/fmenu_list.html?fmenu_categ_id=94"
+   "menu_url": "https://www.steak-don.jp/fmenu_list.html?fmenu_categ_id=94",
+   "allergy_url": "https://www.steak-don.jp/menu_allergen.html",
+   "allergy_label": "ステーキのどん公式 アレルゲン検索"
   },
   "jollypasta": {
    "source": "ジョリーパスタ公式サイト",
    "url": "https://www.jolly-pasta.co.jp/",
-   "menu_url": "https://www.jolly-pasta.co.jp/menu/"
+   "menu_url": "https://www.jolly-pasta.co.jp/menu/",
+   "allergy_url": "https://www.jolly-pasta.co.jp/allergen/index.html",
+   "allergy_label": "ジョリーパスタ公式 アレルゲン・栄養成分一覧"
   }
  },
  "user_agent": "FamiresPochi/1.0 (+https://famires.netaful.jp/)",
