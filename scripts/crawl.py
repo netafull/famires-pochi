@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import parsers  # noqa: E402
 from fetch import BlockedError, NotFoundError, fetch  # noqa: E402
+from fileio import atomic_write_text  # noqa: E402
 
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
 DATA = ROOT / "data"
@@ -68,15 +69,21 @@ def today_jst() -> str:
 # ---------------------------------------------------------------------------
 
 def load_json(path: Path, default):
+    """JSON を読む。ファイルが無いときだけ既定値を返す。
+    あるのに JSON として読めないときは、既定値で黙って続けると履歴(価格・販売の記録)を
+    新規として作り直して消してしまうため、パスを添えて例外で止める。"""
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
         return default
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"JSON として読めません: {path} ({e})") from e
 
 
 def save_json(path: Path, obj, **kw) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, ensure_ascii=False, indent=1, **kw), encoding="utf-8")
+    atomic_write_text(path, json.dumps(obj, ensure_ascii=False, indent=1, **kw))
 
 
 def product_path(chain: str, product_id: str) -> Path:
@@ -2055,8 +2062,7 @@ def save_run_summary(stats: dict[str, dict], streaks: dict[str, int] | None = No
     out["streaks"] = streaks or {}
     listed = set(problems["list_failed"]) | set(problems["blocked"]) | set(problems["errors"])
     out["detail_failed"] = {c: s["failed"] for c, s in stats.items() if s.get("failed") and c not in listed}
-    RUN_SUMMARY.parent.mkdir(parents=True, exist_ok=True)
-    RUN_SUMMARY.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    atomic_write_text(RUN_SUMMARY, json.dumps(out, ensure_ascii=False))
 
 
 CRAWLERS = {"dennys": crawl_dennys, "jonathan": crawl_jonathan, "cocos": crawl_cocos, "bigboy": crawl_bigboy, "joyfull": crawl_joyfull, "steakdon": crawl_steakdon, "jollypasta": crawl_jollypasta}
