@@ -19,6 +19,7 @@ import shutil
 import unicodedata
 from pathlib import Path
 
+from fileio import atomic_write_text
 from icon_guess import guess_icon
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -199,8 +200,9 @@ def load_all_products() -> list[dict]:
         for f in sorted(d.glob("*.json")):
             try:
                 item = json.loads(f.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
-                continue
+            except json.JSONDecodeError as e:
+                # 黙って飛ばすと、そのページ・検索・サイトマップから商品が静かに消える。止めて気づけるようにする。
+                raise ValueError(f"商品JSONが読めません: {f} ({e})") from e
             items.append(item)
     return items
 
@@ -866,6 +868,14 @@ SEARCH_JS = """
   var results = document.getElementById('search-results');
   if (!box || !results) return;
   var index = null;
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function safeUrl(u) {
+    u = String(u == null ? '' : u);
+    return (/^(https?:\\/\\/|\\/)/.test(u) && u.indexOf('//') !== 0) ? u : '#';
+  }
   box.addEventListener('input', function () {
     var q = box.value.trim();
     if (!q) { results.innerHTML = ''; return; }
@@ -875,9 +885,9 @@ SEARCH_JS = """
         return it.n.toLowerCase().indexOf(lower) !== -1;
       }).slice(0, 50);
       results.innerHTML = hits.map(function (it) {
-        return '<a class="item" data-chain="' + it.c + '" href="' + it.u + '">' +
-          '<div class="badge">' + it.cn + '</div><div class="t">' + it.n +
-          '</div><div class="meta">' + (it.d || '') + (it.s === 'ended' ? '　終了' : '') + '</div></a>';
+        return '<a class="item" data-chain="' + esc(it.c) + '" href="' + esc(safeUrl(it.u)) + '">' +
+          '<div class="badge">' + esc(it.cn) + '</div><div class="t">' + esc(it.n) +
+          '</div><div class="meta">' + esc(it.d || '') + (it.s === 'ended' ? '　終了' : '') + '</div></a>';
       }).join('');
     }
     if (index) { render(); return; }
@@ -1608,9 +1618,8 @@ def main() -> int:
             f.unlink()
             stale_items += 1
 
-    (DOCS / "search-index.json").write_text(
-        json.dumps(build_search_index(all_items), ensure_ascii=False), encoding="utf-8"
-    )
+    atomic_write_text(DOCS / "search-index.json",
+                      json.dumps(build_search_index(all_items), ensure_ascii=False))
     (DOCS / "sitemap.xml").write_text(generate_sitemap(all_items, months), encoding="utf-8")
     (DOCS / "robots.txt").write_text(generate_robots(), encoding="utf-8")
     (DOCS / "CNAME").write_text(
