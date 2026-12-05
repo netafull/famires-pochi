@@ -1,0 +1,37 @@
+{
+ "chain": "cocos",
+ "product_id": "grand-drink-set_highball2503",
+ "name": "ちょいのみセット 角ハイボールセット",
+ "category": null,
+ "fair": "ソフトドリンク・アルコール",
+ "price": 550,
+ "price_excl_tax": 500,
+ "price_max": null,
+ "price_note": "税込。税抜は公式サイトの表示",
+ "price_variants": null,
+ "launch_date": null,
+ "launch_date_source": null,
+ "news_title": null,
+ "news_url": null,
+ "news_date": null,
+ "listed_at": null,
+ "planned_end_text": null,
+ "limited_kind": "定番",
+ "stores_note": "一部の店舗で取扱商品、販売時間帯、価格が異なる場合があります",
+ "official_url": "https://www.cocos-jpn.co.jp/menu/grand/drink/set_highball2503.html",
+ "first_seen_at": "2026-12-06T07:16:08+09:00",
+ "last_seen_at": "2026-12-06",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-12-06",
+   "price": 550
+  }
+ ],
+ "launch_search_runs": 0,
+ "source_list": [
+  "www.cocos-jpn.co.jp/menu/grand/drink/"
+ ]
+}
