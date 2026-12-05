@@ -344,6 +344,15 @@ def burst_filter(chain: str, items: dict, baseline: set[str] | None, pending: di
         days = int(prev.get("consecutive_days") or 1)
     else:
         days = int(prev.get("consecutive_days") or 0) + 1
+    if len(candidates) <= limit and days >= RATIO_ACCEPT_DAYS:
+        # フェアだけの入れ替わりの保留は、本物のフェア切り替えでも条件を満たしうるので、
+        # 3日連続したら受け入れて通常どおり記録する(ID変更による重複は同名保留が防ぐ)。
+        # 全体の閾値(suspected_restructure)の保留は従来どおり受け入れない
+        chain_pending.pop(BURST_KEY, None)
+        print(f"[WARNING] {chain}: フェアの入れ替わりの保留が{days}日連続したので受け入れて記録する"
+              f"(新規フェア{fair_hit['new_fair']}件・見えなくなったフェア{fair_hit['missing_fair']}件)。"
+              "同名の新規は引き続き保留する", file=sys.stderr)
+        return items
     if len(candidates) > limit:
         count, threshold, sample = len(candidates), limit, sorted(candidates)[:5]
         reason = "suspected_restructure"

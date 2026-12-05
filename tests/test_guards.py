@@ -144,6 +144,43 @@ class TestFairOnlyIdChange(unittest.TestCase):
             self.assertTrue(all(p["status"] == "on_sale" and p["missed_runs"] == 0 for p in old))
             self.assertEqual(pend["dennys"]["_suspected_restructure"]["consecutive_days"], 1)
 
+    def test_whole_fair_switch_is_held_two_days_then_accepted_on_the_third(self):
+        with TempData():
+            build_production_dennys()
+            oimo2, collab2 = fair_items("x", 10, "別名"), fair_items("y", 10, "別名")
+            pend = {}
+            for day, held in (("2026-12-09", True), ("2026-12-10", True)):
+                pend, st = run_chain(crawl.crawl_dennys, prod_site(oimo2, collab2), day, pend)
+                self.assertEqual(st["dennys"]["new_products"], 0)
+                self.assertEqual(pend["dennys"]["_suspected_restructure"]["reason"], "suspected_fair_id_change")
+            pend, st = run_chain(crawl.crawl_dennys, prod_site(oimo2, collab2), "2026-12-11", pend)
+            self.assertEqual(st["dennys"]["new_products"], 20)
+            self.assertNotIn("_suspected_restructure", pend["dennys"])
+            self.assertTrue(st["dennys"]["list_ok"])
+
+    def test_overall_threshold_hold_is_never_accepted(self):
+        with TempData():
+            f, d = jonathan_14("旧")
+            run_chain(crawl.crawl_jonathan, jonathan_site(fair_alt=f, dessert_alt=d), "2026-12-01")
+            f2, d2 = jonathan_14("新")
+            pend = {}
+            for day in ("2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"):
+                pend, st = run_chain(crawl.crawl_jonathan, jonathan_site(fair_alt=f2, dessert_alt=d2), day, pend)
+                self.assertEqual(st["jonathan"]["new_products"], 0)
+            self.assertEqual(pend["jonathan"]["_suspected_restructure"]["consecutive_days"], 4)
+
+    def test_same_name_is_still_held_after_the_fair_hold_is_accepted(self):
+        with TempData():
+            build_production_dennys()
+            oimo, collab = fair_items("a", 10), fair_items("b", 10)
+            dup1 = [(n, ex, inc, f"/menu/x/item{i}/") for i, (n, ex, inc, _) in enumerate(oimo)]  # 同名・別ID
+            dup2 = [(n, ex, inc, f"/menu/y/item{i}/") for i, (n, ex, inc, _) in enumerate(collab)]
+            pend = {}
+            for day in ("2026-12-09", "2026-12-10", "2026-12-11"):
+                pend, st = run_chain(crawl.crawl_dennys, prod_site(dup1, dup2), day, pend)
+            self.assertEqual(st["dennys"]["new_products"], 0)
+            self.assertTrue(pend["dennys"]["x-item0"]["reason"].startswith("duplicate_name"))
+
     def test_normal_fair_changes_are_not_held(self):
         with TempData():
             oimo, collab = build_production_dennys()
