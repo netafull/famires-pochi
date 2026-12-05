@@ -1398,6 +1398,16 @@ def render_sources(item: dict) -> str:
     return f"<p class='source'>{' ・ '.join([head] + links)}</p>"
 
 
+def render_allergy_note(item: dict) -> str:
+    """アレルギー情報は値を載せず、公式サイトの案内ページへのリンクだけを出す(全ポチ共通の方針)。"""
+    off = CHAIN_OFFICIAL.get(item["chain"], {})
+    url = off.get("allergy_url")
+    if not url:
+        return "<p class='note'>アレルギー情報は公式サイトでご確認ください。</p>"
+    label = off.get("allergy_label") or off.get("source") or "公式サイト"
+    return f"<p class='note'>アレルギー情報は公式サイトでご確認ください：{link_html(label, url)}</p>"
+
+
 def jp_date_jiten(d: str) -> str:
     """2026-10-27 -> 2026年10月27日 のゼロ埋めなし形(2026年1月5日)。"""
     m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", d or "")
@@ -1488,6 +1498,7 @@ def render_item_page(item: dict, items: list[dict] | None = None) -> str:
 {render_price_variants(item)}
 {render_facts(item)}
 {render_sources(item)}
+{render_allergy_note(item)}
 {history_html}
 {mid_ad}
 {reviews_html}
