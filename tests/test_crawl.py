@@ -964,6 +964,66 @@ class TestBigboyCrawl(unittest.TestCase):
         self.assertEqual(crawl.burst_threshold("bigboy", 100), 60)
 
 
+class TestBigboyRegularSectionVanish(unittest.TestCase):
+    """記録済みの定番がある欄が丸ごと消えた回は、構造変更の疑いとして終了判定をしない(2026-12-06)。"""
+
+    @staticmethod
+    def _site(sections):
+        s = bigboy_site()
+        s.set(B_MENU, S.bigboy_grand_menu(
+            regular_items=[("定番ハンバーグ", [("", 990, 1089)])], extra_sections=sections))
+        return s
+
+    DESSERT = ("デザート", [("定番プリン", [("", 300, 330)])])
+
+    def test_vanished_section_with_recorded_regulars_stops_end_judgment(self):
+        with TempData():
+            run_chain(crawl.crawl_bigboy, self._site([self.DESSERT]), "2026-11-29")
+            day2 = self._site([])
+            for d in ("2026-11-30", "2026-12-01", "2026-12-02"):
+                _, st = run_chain(crawl.crawl_bigboy, day2, d)
+                self.assertFalse(st["bigboy"]["list_ok"])
+            for name in ("定番プリン", "定番ハンバーグ"):
+                p = [x for x in crawl.load_chain_products("bigboy") if x["name"] == name][0]
+                self.assertEqual((p["status"], p["missed_runs"]), ("on_sale", 0))
+            # 欄が戻れば通常どおり再開する
+            _, st = run_chain(crawl.crawl_bigboy, self._site([self.DESSERT]), "2026-12-03")
+            self.assertTrue(st["bigboy"]["list_ok"])
+
+    def test_item_vanishing_from_a_section_that_is_still_read_ends_normally(self):
+        # 対照: 欄は読めていて商品だけが消えた回は従来どおり終了判定に進む
+        two = ("デザート", [("定番プリン", [("", 300, 330)]), ("定番パフェ", [("", 500, 550)])])
+        with TempData():
+            run_chain(crawl.crawl_bigboy, self._site([two]), "2026-11-29")
+            day2 = self._site([self.DESSERT])
+            _, st = run_chain(crawl.crawl_bigboy, day2, "2026-11-30")
+            self.assertTrue(st["bigboy"]["list_ok"])
+            run_chain(crawl.crawl_bigboy, day2, "2026-12-01")
+            parfait = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "定番パフェ"][0]
+            self.assertEqual(parfait["status"], "ended")
+
+    def test_renamed_section_with_same_items_does_not_stop_end_judgment(self):
+        # 欄の名前だけが変わり、商品は他の欄で読めている回は対象にしない(商品IDは名前由来で変わらない)
+        with TempData():
+            run_chain(crawl.crawl_bigboy, self._site([self.DESSERT]), "2026-11-29")
+            renamed = ("スイーツ", self.DESSERT[1])
+            _, st = run_chain(crawl.crawl_bigboy, self._site([renamed]), "2026-11-30")
+            self.assertTrue(st["bigboy"]["list_ok"])
+            pudding = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "定番プリン"][0]
+            self.assertEqual((pudding["fair"], pudding["missed_runs"]), ("スイーツ", 0))
+
+    def test_all_regular_sections_empty_only_protects_regulars(self):
+        # 従来の挙動: 定番が全欄で0件の回は、定番だけを守り、フェアの終了判定は続ける
+        with TempData():
+            run_chain(crawl.crawl_bigboy, self._site([self.DESSERT]), "2026-11-29")
+            s = bigboy_site()
+            s.set(B_MENU, S.bigboy_grand_menu(regular=None))
+            _, st = run_chain(crawl.crawl_bigboy, s, "2026-11-30")
+            self.assertTrue(st["bigboy"]["list_ok"])
+            pudding = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "定番プリン"][0]
+            self.assertEqual(pudding["missed_runs"], 0)
+
+
 class TestJoyfullCrawl(unittest.TestCase):
     def test_first_run_records_all_with_facts_only(self):
         with TempData():
@@ -1070,6 +1130,43 @@ class TestJoyfullCrawl(unittest.TestCase):
                 _, st = run_chain(crawl.crawl_joyfull, broken, d)
                 self.assertFalse(st["joyfull"]["list_ok"])
             self.assertEqual(helpers.prod("joyfull", "801")["status"], "on_sale")
+
+    def test_recorded_regular_category_turning_empty_stops_end_judgment(self):
+        # 表示件数(該当件数)が0と読めるまま、記録済みの定番があるカテゴリが0件になった回
+        # (件数との差では気づけない)は、崩れの疑いとして終了判定をしない。他のカテゴリは読めている
+        both = {17: [(801, "定番ハンバーグ", 900, 990)], 5: [(901, "テイクアウト弁当", 800, 880)]}
+        with TempData():
+            run_chain(crawl.crawl_joyfull, joyfull_site(regular=both), "2026-11-23")
+            day2 = joyfull_site(regular={5: both[5]})
+            for d in ("2026-11-24", "2026-11-25", "2026-11-26"):
+                _, st = run_chain(crawl.crawl_joyfull, day2, d)
+                self.assertFalse(st["joyfull"]["list_ok"])
+            for pid in ("801", "901"):
+                p = helpers.prod("joyfull", pid)
+                self.assertEqual((p["status"], p["missed_runs"]), ("on_sale", 0))
+            # カテゴリが戻れば、通常どおり再開する
+            _, st = run_chain(crawl.crawl_joyfull, joyfull_site(regular=both), "2026-11-27")
+            self.assertTrue(st["joyfull"]["list_ok"])
+
+    def test_regular_ends_normally_when_only_one_item_disappears_from_its_category(self):
+        # 対照: カテゴリ自体は読めていて、商品だけが消えた回は従来どおり終了判定に進む
+        with TempData():
+            run_chain(crawl.crawl_joyfull, joyfull_site(
+                regular={17: [(801, "定番ハンバーグ", 900, 990), (802, "定番ステーキ", 1200, 1320)]}), "2026-11-23")
+            day2 = joyfull_site(regular={17: [(802, "定番ステーキ", 1200, 1320)]})
+            _, st = run_chain(crawl.crawl_joyfull, day2, "2026-11-24")
+            self.assertTrue(st["joyfull"]["list_ok"])
+            self.assertEqual(helpers.prod("joyfull", "801")["missed_runs"], 1)
+            run_chain(crawl.crawl_joyfull, day2, "2026-11-25")
+            self.assertEqual(helpers.prod("joyfull", "801")["status"], "ended")
+
+    def test_all_regular_categories_empty_only_protects_regulars(self):
+        # 従来の挙動: 定番が全カテゴリで0件の回は、定番だけを守り、フェアの終了判定は続ける
+        with TempData():
+            run_chain(crawl.crawl_joyfull, joyfull_site(regular={17: [(801, "定番ハンバーグ", 900, 990)]}), "2026-11-23")
+            _, st = run_chain(crawl.crawl_joyfull, joyfull_site(), "2026-11-24")
+            self.assertTrue(st["joyfull"]["list_ok"])
+            self.assertEqual(helpers.prod("joyfull", "801")["missed_runs"], 0)
 
     def test_ended_after_two_misses_and_price_change(self):
         with TempData():
@@ -1340,6 +1437,42 @@ class TestSteakdonCrawl(unittest.TestCase):
                 self.assertFalse(st["steakdon"]["list_ok"])
             self.assertEqual(helpers.prod("steakdon", "2001")["status"], "on_sale")
 
+    def test_recorded_regular_category_turning_empty_stops_end_judgment(self):
+        # 見出し・枠は残ったまま商品が0件(skipped も0件)になった回。記録済みの定番があるカテゴリが
+        # 0件になったら、崩れの疑いとして終了判定をしない。他のカテゴリは読めている
+        r13 = ("ハンバーグ", [("2001", "定番ハンバーグ", "1,000円（税込1,100円）")])
+        r15 = ("サイドディッシュ＆サラダ", [("2002", "定番サラダ", "500円（税込550円）")])
+        with TempData():
+            run_chain(crawl.crawl_steakdon, steakdon_site(regular={13: r13, 15: r15}), "2026-11-23")
+            day2 = steakdon_site(regular={13: ("ハンバーグ", []), 15: r15})
+            for d in ("2026-11-24", "2026-11-25", "2026-11-26"):
+                _, st = run_chain(crawl.crawl_steakdon, day2, d)
+                self.assertFalse(st["steakdon"]["list_ok"])
+            for pid in ("2001", "2002"):
+                p = helpers.prod("steakdon", pid)
+                self.assertEqual((p["status"], p["missed_runs"]), ("on_sale", 0))
+            _, st = run_chain(crawl.crawl_steakdon, steakdon_site(regular={13: r13, 15: r15}), "2026-11-27")
+            self.assertTrue(st["steakdon"]["list_ok"])
+
+    def test_regular_ends_normally_when_only_one_item_disappears_from_its_category(self):
+        with TempData():
+            both = ("ハンバーグ", [("2001", "定番ハンバーグ", "1,000円（税込1,100円）"),
+                                 ("2002", "定番ステーキ", "1,500円（税込1,650円）")])
+            run_chain(crawl.crawl_steakdon, steakdon_site(regular={13: both}), "2026-11-23")
+            day2 = steakdon_site(regular={13: ("ハンバーグ", [both[1][1]])})
+            _, st = run_chain(crawl.crawl_steakdon, day2, "2026-11-24")
+            self.assertTrue(st["steakdon"]["list_ok"])
+            run_chain(crawl.crawl_steakdon, day2, "2026-11-25")
+            self.assertEqual(helpers.prod("steakdon", "2001")["status"], "ended")
+
+    def test_all_regular_categories_empty_only_protects_regulars(self):
+        with TempData():
+            regular = {13: ("ハンバーグ", [("2001", "定番ハンバーグ", "1,000円（税込1,100円）")])}
+            run_chain(crawl.crawl_steakdon, steakdon_site(regular=regular), "2026-11-23")
+            _, st = run_chain(crawl.crawl_steakdon, steakdon_site(), "2026-11-24")
+            self.assertTrue(st["steakdon"]["list_ok"])
+            self.assertEqual(helpers.prod("steakdon", "2001")["missed_runs"], 0)
+
     def test_regular_unreadable_items_only_block_when_recorded(self):
         with TempData():
             # 価格が読めない未記録の商品(ドレッシング等)があっても、終了判定は止めない
@@ -1500,6 +1633,28 @@ class TestJollypastaCrawl(unittest.TestCase):
             run_chain(crawl.crawl_jollypasta, site, "2026-11-25")
             self.assertEqual(ids("jollypasta"), ["season-r_oyster_ajillo", "season-r_oyster_butter",
                                                  "season-r_soup_oystercream"])
+
+    def test_regular_sweep_skipped_when_news_index_reads_zero_rows(self):
+        # ニュース一覧のページ構造が崩れて1行も読めない回(パーサは空のリストを返す)は、
+        # 「フェア記事が0件」と区別がつかない。記事で名前が挙がるはずのドルチェ等を定番として
+        # 記録しないよう、定番の拾い上げをしない
+        with TempData():
+            site = jollypasta_site(news=[])
+            _, st = run_chain(crawl.crawl_jollypasta, site, "2026-11-25")
+            self.assertTrue(st["jollypasta"]["list_ok"])
+            self.assertEqual(ids("jollypasta"), ["season-r_oyster_ajillo", "season-r_oyster_butter",
+                                                 "season-r_soup_oystercream"])
+            # 構造が戻った翌日に、フェア商品はフェアとして・定番は定番として記録される
+            run_chain(crawl.crawl_jollypasta, jollypasta_site(), "2026-11-26")
+            self.assertEqual(helpers.prod("jollypasta", "dolce-d_applepie")["limited_kind"], "フェア")
+            self.assertEqual(helpers.prod("jollypasta", "appetizer-a_teiban")["limited_kind"], "定番")
+
+    def test_regular_sweep_runs_when_news_index_has_rows_but_no_fair_article(self):
+        # 一覧は読めていて、フェアの記事が本当に無い回は、従来どおり定番を拾い上げる
+        with TempData():
+            news = [("2026.11.20", "/info/info/20261120.html", "お知らせ", "年末年始の営業時間について")]
+            run_chain(crawl.crawl_jollypasta, jollypasta_site(news=news), "2026-11-25")
+            self.assertEqual(helpers.prod("jollypasta", "appetizer-a_teiban")["limited_kind"], "定番")
 
     def test_regular_ends_after_disappearing_from_json(self):
         # 定番がそろったあとは、JSONから消えた定番は通常どおり終了判定される
