@@ -309,6 +309,13 @@ def burst_threshold(chain: str, list_size: int) -> int:
     return max(lo, int(list_size * ratio))
 
 
+def on_sale_regulars(chain: str) -> list[dict]:
+    """記録済みで販売中の定番。カテゴリ・欄が丸ごと0件になった回(構造変更の疑い)の検知に使う
+    (デニーズ・ココスは1ページ単位の同じ検知を持つ。ジョイフル・ステーキのどん・ビッグボーイにも同じ検知を足した)。"""
+    return [p for p in load_chain_products(chain)
+            if p.get("limited_kind") == "定番" and p.get("status") == "on_sale"]
+
+
 def fair_burst_check(chain: str, items: dict, candidates: list[str]) -> dict | None:
     """フェア商品だけのID体系変更を見つける(閾値が定番を含む一覧全体で決まるため、フェアだけの入れ替わりは
     一覧全体の閾値では止まらない)。同じ回に、(1)フェアの新規候補が多く、(2)記録済みの販売中フェアが
@@ -1065,6 +1072,19 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
                   file=sys.stderr)
             present_extra |= {p["product_id"] for p in load_chain_products(chain)
                               if p.get("limited_kind") == "定番"}
+        else:
+            # 一部の欄だけが丸ごと消えた回も、記録済みの定番が見えなくなったのと区別がつかない。
+            # 記録済み・販売中の定番の所属する欄(fair)が今回1つも読めず、その商品が他の欄・フェア欄にも
+            # 出ていないなら、構造変更の疑いとして終了判定をしない(デニーズ・ココスのページ単位の検知と同じ扱い)。
+            # 欄の名前だけが変わって商品は残っている場合は、商品が今回読めているので対象にならない
+            read_titles = {sec["title"] for sec in regular_sections}
+            read_pids = {it["pid"] for it in regular_items} | set(entries)
+            gone = sorted({p.get("fair") or "" for p in on_sale_regulars(chain)
+                           if p.get("fair") not in read_titles and p["product_id"] not in read_pids})
+            if gone:
+                print(f"[warn] bigboy: 記録済みの定番がある欄が読めない({'・'.join(gone)})(構造変更の疑い。"
+                      "この回は終了判定をしない)", file=sys.stderr)
+                complete = False
         # 上限は「その回の新規フェア件数」を引いた分にする。新規フェアと新規の定番の合計が
         # 歯止めの下限(15)を超えると、初日に新しいフェアが出ただけで歯止めがかかり、
         # 翌日以降も新規フェアが残り続けて毎日かかり続けるため(モルのレビュー指摘、2026-11-29)
@@ -1431,6 +1451,8 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
         regular_cap = max(0, int(CONFIG.get("joyfull_regular_max_new_per_run", 20)) - new_fair)
         new_regular = 0
         regular_items_total = 0
+        recorded_regular = on_sale_regulars(chain)
+        vanished_cats: list[str] = []
         for cid, cname in parsers.JOYFULL_REGULAR_CATEGORIES:
             path = f"/menu?category={cid}"
             try:
@@ -1451,6 +1473,13 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
                 print(f"[warn] joyfull 定番カテゴリ{cid}({cname}): 表示{rpage['declared_count']}件のうち"
                       f"{len(rpage['items'])}件しか価格が取れない(構造変更の疑い)", file=sys.stderr)
                 complete = False
+            if not rpage["items"] and any(
+                    f"www.joyfull.co.jp{path}" in (p.get("source_list") or []) for p in recorded_regular):
+                # 表示件数が読めない(declared_count なし)ままカテゴリが0件になっても、上の件数の差では
+                # 気づけない。記録済みの定番があるカテゴリが0件になった回は、崩れの疑いとして終了判定をしない
+                print(f"[warn] joyfull 定番カテゴリ{cid}({cname}): 記録済みの定番があるのに0件(構造変更の疑い)",
+                      file=sys.stderr)
+                vanished_cats.append(cname)
             regular_items_total += len(rpage["items"])
             for it in rpage["items"]:
                 if it["pid"] in entries or it["pid"] in fair_list_pids:
@@ -1474,6 +1503,8 @@ def crawl_joyfull(getter, pending: dict, stats: dict, today: str | None = None) 
             print("[warn] joyfull: 定番が1件も取れない(この回は定番の終了判定をしない)", file=sys.stderr)
             present_extra |= {p["product_id"] for p in load_chain_products(chain)
                               if p.get("limited_kind") == "定番"}
+        elif vanished_cats:
+            complete = False  # 一部のカテゴリだけが0件になった回(全部0件の回は上で定番だけを守る)
     except BlockedError as e:
         run.block("list", e)
         return
@@ -1600,6 +1631,8 @@ def crawl_steakdon(getter, pending: dict, stats: dict, today: str | None = None)
         regular_cap = max(0, int(CONFIG.get("steakdon_regular_max_new_per_run", 15)) - new_fair)
         new_regular = 0
         regular_items_total = 0
+        recorded_regular = on_sale_regulars(chain)
+        vanished_cats: list[int] = []
         for cid in parsers.STEAKDON_REGULAR_CATEGORY_IDS:
             path = f"/fmenu_list.html?fmenu_categ_id={cid}"
             try:
@@ -1627,6 +1660,13 @@ def crawl_steakdon(getter, pending: dict, stats: dict, today: str | None = None)
                     print(f"[warn] steakdon 定番カテゴリ{cid}: 名前・価格が読めない商品が"
                           f"{rpage['skipped']}件ある(未記録のものだけなので記録対象外として続行)",
                           file=sys.stderr)
+            if not rpage["items"] and any(
+                    f"www.steak-don.jp{path}" in (p.get("source_list") or []) for p in recorded_regular):
+                # 見出し・枠は残ったまま商品のリンクが0件になった(skipped も0件)ときは、上の
+                # skipped の検知に掛からない。記録済みの定番があるカテゴリが0件になった回は終了判定をしない
+                print(f"[warn] steakdon 定番カテゴリ{cid}: 記録済みの定番があるのに0件(構造変更の疑い)",
+                      file=sys.stderr)
+                vanished_cats.append(cid)
             regular_items_total += len(rpage["items"])
             # ページの見出しに付いた実施時間などの注記は落とす(「ランチメニュー 17時まで実施！」→「ランチメニュー」)
             rtitle = re.sub(r"\s+[^ ]*実施！$", "", rpage["title"] or "")
@@ -1650,6 +1690,8 @@ def crawl_steakdon(getter, pending: dict, stats: dict, today: str | None = None)
             print("[warn] steakdon: 定番が1件も取れない(この回は定番の終了判定をしない)", file=sys.stderr)
             present_extra |= {p["product_id"] for p in load_chain_products(chain)
                               if p.get("limited_kind") == "定番"}
+        elif vanished_cats:
+            regular_ok = False  # 一部のカテゴリだけが0件になった回(全部0件の回は上で定番だけを守る)
     except BlockedError as e:
         run.block("list", e)
         return
@@ -1832,6 +1874,13 @@ def crawl_jollypasta(getter, pending: dict, stats: dict, today: str | None = Non
             index = parsers.parse_jollypasta_news_index(
                 getter(chain, JOLLYPASTA_BASE + parsers.JOLLYPASTA_NEWS_PATH))
             st["detail_requests"] += 1
+            if not index:
+                # 一覧が1行も読めない回は、フェア記事が「無い」のか、一覧のページ構造が崩れて
+                # 読めなかったのか区別がつかない(パーサは構造違いを空のリストで返す)。
+                # 「フェア記事が0件」と同じに扱うと、記事で名前が挙がるはずのフェア商品を
+                # 定番として記録してしまうので、読めなかった回(news_broken)と同じ扱いにする
+                print("[warn] jollypasta: ニュース一覧が1行も読めない(構造変更の疑い)", file=sys.stderr)
+                news_broken = True
             fairs = [n for n in index if n["category"] == "メニュー" and "フェア" in n["title"]]
             fair_articles_expected = min(len(fairs), max_articles)
             for n in fairs[:max_articles]:
