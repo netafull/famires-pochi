@@ -1,30 +1,30 @@
 {
  "bigboy": {
-  "checked_at": "2026-12-07",
+  "checked_at": "2026-12-08",
   "count": 102
  },
  "cocos": {
-  "checked_at": "2026-12-07",
-  "count": 164
+  "checked_at": "2026-12-08",
+  "count": 184
  },
  "dennys": {
-  "checked_at": "2026-12-07",
-  "count": 180
+  "checked_at": "2026-12-08",
+  "count": 200
  },
  "jollypasta": {
-  "checked_at": "2026-12-07",
-  "count": 167
+  "checked_at": "2026-12-08",
+  "count": 187
  },
  "jonathan": {
-  "checked_at": "2026-12-07",
+  "checked_at": "2026-12-08",
   "count": 14
  },
  "joyfull": {
-  "checked_at": "2026-12-07",
-  "count": 190
+  "checked_at": "2026-12-08",
+  "count": 210
  },
  "steakdon": {
-  "checked_at": "2026-12-07",
+  "checked_at": "2026-12-08",
   "count": 81
  }
 }
