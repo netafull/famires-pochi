@@ -1,11 +1,11 @@
 {
  "chain": "joyfull",
  "product_id": "138",
- "name": "角ハイボール",
+ "name": "角ハイボール（大）",
  "category": null,
  "fair": "ドリンク",
- "price": 438,
- "price_excl_tax": 399,
+ "price": 592,
+ "price_excl_tax": 539,
  "price_max": null,
  "price_note": "税込。税抜は公式サイトの表示",
  "price_variants": null,
@@ -20,7 +20,7 @@
  "stores_note": "関東エリア店舗(東京都・埼玉県・千葉県・群馬県・栃木県・茨城県・福島県)では、メニューや価格が異なる場合があります",
  "official_url": "https://www.joyfull.co.jp/menu/138",
  "first_seen_at": "2026-12-06T07:16:57+09:00",
- "last_seen_at": "2026-12-08",
+ "last_seen_at": "2026-12-09",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
@@ -28,6 +28,10 @@
   {
    "date": "2026-12-06",
    "price": 438
+  },
+  {
+   "date": "2026-12-09",
+   "price": 592
   }
  ],
  "launch_search_runs": 0,

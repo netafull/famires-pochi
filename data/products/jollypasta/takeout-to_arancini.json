@@ -20,7 +20,7 @@
  "stores_note": null,
  "official_url": "https://www.jolly-pasta.co.jp/menu/takeout/to_arancini.html",
  "first_seen_at": "2026-12-08T07:17:49+09:00",
- "last_seen_at": "2026-12-08",
+ "last_seen_at": "2026-12-09",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
@@ -30,7 +30,7 @@
    "price": 421
   }
  ],
- "launch_search_runs": 0,
+ "launch_search_runs": 1,
  "source_list": [
   "www.jolly-pasta.co.jp/json/jp_menu.json"
  ]

@@ -1,0 +1,37 @@
+{
+ "chain": "jollypasta",
+ "product_id": "webto-wt_menu_03",
+ "name": "人気商品Cセット",
+ "category": null,
+ "fair": "WEBテイクアウト限定",
+ "price": 4276,
+ "price_excl_tax": 3960,
+ "price_max": null,
+ "price_note": "税込。税抜は公式サイトの表示",
+ "price_variants": null,
+ "launch_date": null,
+ "launch_date_source": null,
+ "news_title": null,
+ "news_url": null,
+ "news_date": null,
+ "listed_at": null,
+ "planned_end_text": null,
+ "limited_kind": "定番",
+ "stores_note": null,
+ "official_url": "https://www.jolly-pasta.co.jp/menu/webto/wt_menu_03.html",
+ "first_seen_at": "2026-12-09T07:18:11+09:00",
+ "last_seen_at": "2026-12-09",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-12-09",
+   "price": 4276
+  }
+ ],
+ "launch_search_runs": 0,
+ "source_list": [
+  "www.jolly-pasta.co.jp/json/jp_menu.json"
+ ]
+}

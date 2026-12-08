@@ -1,0 +1,51 @@
+{
+ "chain": "bigboy",
+ "product_id": "grand-aa8a05f5a5",
+ "name": "殻付き大海老の香味グリル＆大俵ハンバーグ",
+ "category": null,
+ "fair": "期間限定メニュー",
+ "price": 1969,
+ "price_excl_tax": 1790,
+ "price_max": 2365,
+ "price_note": "税込。税抜は公式サイトの表示",
+ "price_variants": [
+  {
+   "label": "大俵150g",
+   "price": 1969
+  },
+  {
+   "label": "大俵200g",
+   "price": 2145
+  },
+  {
+   "label": "大俵250g",
+   "price": 2365
+  }
+ ],
+ "launch_date": null,
+ "launch_date_source": null,
+ "news_title": null,
+ "news_url": null,
+ "news_date": null,
+ "listed_at": null,
+ "planned_end_text": null,
+ "limited_kind": "フェア",
+ "stores_note": "一部店舗では販売内容や価格が異なります",
+ "official_url": "https://www.bigboyjapan.co.jp/menu/grand/",
+ "first_seen_at": "2026-12-09T07:16:57+09:00",
+ "last_seen_at": "2026-12-09",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-12-09",
+   "price": 1969,
+   "price_max": 2365
+  }
+ ],
+ "launch_search_runs": 1,
+ "source_list": [
+  "www.bigboyjapan.co.jp/menu/grand/"
+ ]
+}
