@@ -20,7 +20,7 @@
  "stores_note": null,
  "official_url": "https://www.jolly-pasta.co.jp/menu/takeout/to_arrabbiata_tomato_grand.html",
  "first_seen_at": "2026-12-07T07:17:54+09:00",
- "last_seen_at": "2026-12-09",
+ "last_seen_at": "2026-12-10",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
@@ -30,7 +30,7 @@
    "price": 961
   }
  ],
- "launch_search_runs": 2,
+ "launch_search_runs": 3,
  "source_list": [
   "www.jolly-pasta.co.jp/json/jp_menu.json"
  ]
