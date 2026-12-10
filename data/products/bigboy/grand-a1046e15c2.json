@@ -20,7 +20,7 @@
  "stores_note": "一部店舗では販売内容や価格が異なります",
  "official_url": "https://www.bigboyjapan.co.jp/menu/grand/",
  "first_seen_at": "2026-12-09T07:16:57+09:00",
- "last_seen_at": "2026-12-10",
+ "last_seen_at": "2026-12-11",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
@@ -30,7 +30,7 @@
    "price": 3795
   }
  ],
- "launch_search_runs": 2,
+ "launch_search_runs": 3,
  "source_list": [
   "www.bigboyjapan.co.jp/menu/grand/"
  ]

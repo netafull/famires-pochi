@@ -1,12 +1,12 @@
 {
  "_health": {
   "dennys": {
-   "days": 1,
-   "last_date": "2026-12-10"
+   "days": 2,
+   "last_date": "2026-12-11"
   },
   "jonathan": {
-   "days": 1,
-   "last_date": "2026-12-10"
+   "days": 2,
+   "last_date": "2026-12-11"
   }
  },
  "bigboy": {},

@@ -23,7 +23,7 @@
  "last_seen_at": "2026-12-10",
  "status": "on_sale",
  "ended_observed_at": null,
- "missed_runs": 0,
+ "missed_runs": 1,
  "price_history": [
   {
    "date": "2026-11-23",
@@ -33,5 +33,6 @@
  "launch_search_runs": 3,
  "source_list": [
   "www.bigboyjapan.co.jp/menu/grand/"
- ]
+ ],
+ "last_miss_date": "2026-12-11"
 }
