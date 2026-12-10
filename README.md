@@ -274,3 +274,16 @@ python3 -m unittest discover -s tests       # 公式ページの最小限の写�
 5. アイコン類（pochi-branding）の生成・配置、ポチフル・新発売ポチ・他サイトの `related_sites` への追加。
 6. すかいらーく（`corp.skylark.co.jp/sitepolicy/`）の規約の目視確認。
 7. 公開後、初日の実行結果（件数・list_failed の有無）を確認する。
+
+## アクセスランキング(直近7日)
+
+別サービス(集計係。GA4を読む)が返すJSONを `config.json` の `ranking_url` から取得し、
+トップに上位5件(検索のすぐ下)、`/ranking/` に上位20件を出す。**表示回数は画面に出さない。**
+
+- `ranking_url` が空なら機能オフ。何も表示せず、ネットワークにも行かない。出力は機能追加前と完全に同じ
+- `scripts/access_ranking.py`(update.yml の「アクセスランキングを取得」ステップ、`generate_site.py` の前。
+  `pages_only` でも実行する)が1回だけGET(タイムアウト10秒)し、`data/access_ranking.json` に保存する。
+  失敗・形式不正・site違い・`generated_at` が14日より古いJSONは保存せず、保存済みのファイルを使う
+  (それも無ければ表示しない)。常に正常終了する
+- `generate_site.py` は保存済みファイルだけを読む。パスを自サイトの販売中のメニューページ(`/items/…`、定番を含む)と突き合わせ、終了したメニュー・一覧ページ・無いパスは落として順位を詰め直す。
+  0件ならトップの欄・`/ranking/`・フッターのリンク・sitemapの項目を出さない
