@@ -19,6 +19,7 @@ import shutil
 import unicodedata
 from pathlib import Path
 
+import access_ranking
 from fileio import atomic_write_text
 from icon_guess import guess_icon
 
@@ -337,7 +338,7 @@ def icon_img(item: dict, cls: str, size: int) -> str:
             f'alt="{esc(icon[1])}" loading="lazy" decoding="async">')
 
 
-def render_card(item: dict) -> str:
+def render_card(item: dict, rank: int | None = None) -> str:
     chain_name = CHAIN_NAME.get(item["chain"], item["chain"])
     date = effective_date(item) or ""
     review_html = '<div class="review-badge">レビューあり</div>' if item_reviews(item) else ""
@@ -346,9 +347,10 @@ def render_card(item: dict) -> str:
     kind = "定番" if is_regular(item) else (item.get("fair") or item.get("limited_kind") or "")
     icon = icon_img(item, "cat-icon", 32)
     body_open, body_close = ('<div class="item-body">', "</div>") if icon else ("", "")
+    rank_html = f'<div class="rank-no">{rank}位</div>\n  ' if rank else ""
     return f"""<a class="item" href="/{esc(item_url(item))}"
    data-date="{esc(date)}" data-chain="{esc(item['chain'])}" data-status="{status}">
-  {icon}{body_open}<div class="badge">{esc(chain_name)}</div>{status_html}
+  {icon}{body_open}{rank_html}<div class="badge">{esc(chain_name)}</div>{status_html}
   <div class="t">{esc(item['name'])}</div>
   <div class="price">{esc(fmt_price(item))}</div>
   <div class="meta">{esc(period_text(item))}{('・' + esc(kind)) if kind else ''}</div>
@@ -586,6 +588,7 @@ def updated_label(now: datetime.datetime | None = None) -> str:
 
 def page_shell(title: str, description: str, body: str, canonical: str, extra_head: str = "",
                header_ad: bool = False, header_note: str = "", is_top: bool = False) -> str:
+    ranking_footer_link = ' ｜ <a href="/ranking/">アクセスランキング</a>' if RANKING else ""
     site_url = CONFIG.get("site_url", "")
     # トップページのtitleは、サイト名のあとに説明を添える(姉妹サイトと同じ「名前｜説明」の形)
     page_title = (f'{esc(title)}｜{esc(CONFIG["site_title"])}' if title != CONFIG["site_title"]
@@ -670,7 +673,7 @@ def page_shell(title: str, description: str, body: str, canonical: str, extra_he
 <meta property="og:site_name" content="{esc(CONFIG['site_title'])}">
 <meta property="og:locale" content="ja_JP">
 {chr(10).join(ogp_tags)}
-<style>{build_css()}</style>
+<style>{build_css()}{RANKING_CSS if RANKING else ''}</style>
 {extra_head}
 </head>
 <body>
@@ -685,7 +688,7 @@ def page_shell(title: str, description: str, body: str, canonical: str, extra_he
 <footer>
 価格・販売期間・販売状況は取得した時点のものです。店舗により価格や取り扱いが異なる場合があります。最新の状況は各社公式サイトでご確認ください。
 当サイトは{esc(CHAIN_LIST_TEXT)}各社とは関係のない非公式サイトです。
-{disclosure_line}｜ <a href="/archive/">終了した期間限定メニュー</a>
+{disclosure_line}｜ <a href="/archive/">終了した期間限定メニュー</a>{ranking_footer_link}
 {related_html}
 {SERIES_INDEX_HTML}
 </footer>
@@ -982,6 +985,60 @@ def render_about() -> str:
     return f'<section class="about"><h2>{esc(CONFIG["site_title"])}について</h2>\n{paras}\n</section>'
 
 
+# --- アクセスランキング(直近7日) ---------------------------------------------
+# 集計は別サービス。ここでは data/access_ranking.json(scripts/access_ranking.py が保存)を読むだけで、
+# ネットワークには行かない。表示回数は画面に出さない。ranking_url が空・データ無し・古い・
+# 突き合わせて0件のときは、トップの欄もランキングページもフッターのリンクも出さない。
+RANKING_TOP_LIMIT = 5
+RANKING_PAGE_LIMIT = 20
+# 順位表示のCSS。ランキングが有効なときだけ出す(無効時は全ページの出力を従来と完全に一致させる)
+RANKING_CSS = ".item .rank-no { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 2px; }\n"
+# トップのランキング枠で、5件目のカードと「もっと見る」の間を空ける（オーナー要望 2026-12-10）
+RANKING_CSS += ".ranking-more { margin-top: 20px; }\n"
+RANKING: list[tuple[int, dict]] = []   # main() が set_ranking() で設定する [(順位, メニュー), ...]
+RANKING_PERIOD = ""
+
+
+def set_ranking(entries: list[tuple[int, dict]], period: str = "") -> None:
+    global RANKING, RANKING_PERIOD
+    RANKING, RANKING_PERIOD = list(entries), period
+
+
+def build_ranking(items: list[dict], now: datetime.datetime | None = None, path: Path | None = None):
+    """保存済みランキングを、実在する(販売中の)メニューページだけに絞って [(順位, メニュー), ...] と期間表記を返す。
+    終了したメニュー・一覧ページ・存在しないパスは落とし、順位は詰め直す。"""
+    saved = access_ranking.load_saved(path or access_ranking.RANKING_PATH, now)
+    valid = {"/" + item_url(it): it for it in items if not is_ended(it)}
+    entries = access_ranking.match_items(saved, valid, RANKING_PAGE_LIMIT)
+    return entries, (access_ranking.period_label(saved) if saved and entries else "")
+
+
+def render_ranking_top() -> str:
+    if not RANKING:
+        return ""
+    cards = "\n".join(render_card(it, rank) for rank, it in RANKING[:RANKING_TOP_LIMIT])
+    return f"""<h2>よく見られているメニュー（直近7日）</h2>
+<div class="grid">
+{cards}
+</div>
+<p class="ranking-more"><a href="/ranking/">ランキングをもっと見る →</a></p>"""
+
+
+def render_ranking_page() -> str:
+    cards = "\n".join(render_card(it, rank) for rank, it in RANKING[:RANKING_PAGE_LIMIT])
+    site_url = CONFIG.get("site_url", "")
+    body = f"""<h1 class="pt">よく見られているメニューランキング（直近7日）</h1>
+<p class="empty">{esc(RANKING_PERIOD)}に、このサイトでよく見られたページです。毎日更新しています。</p>
+<div class="grid">
+{cards}
+</div>"""
+    return page_shell("アクセスランキング（直近7日）",
+                       f"{RANKING_PERIOD}に、ファミレスポチでよく見られたメニューのランキングです。毎日更新しています。",
+                       body, site_url + "ranking/",
+                       extra_head=breadcrumb_ld([("トップ", site_url), ("アクセスランキング", site_url + "ranking/")]),
+                       header_ad=True)
+
+
 def render_top(items: list[dict], today: datetime.date | None = None) -> str:
     today = today or datetime.datetime.now(JST).date()
     on_sale = [it for it in items if not is_ended(it)]
@@ -1010,13 +1067,16 @@ placeholder="メニュー名で検索（例: さつまいも、ハンバーグ�
     else:
         list_section = "<h2>販売中の期間限定メニュー</h2><p class='empty'>まだ記録がありません。</p>"
 
+    ranking_html = render_ranking_top()
+    ranking_block = (ranking_html + "\n") if ranking_html else ""   # 無いときは出力を従来と完全に一致させる
+
     body = f"""<div class="chainlist">
 {chain_links}
 </div>
 <h2>メニュー名で検索</h2>
 {search_html}
 {SEARCH_JS}
-{render_review_cards("ネタフルの最新レビュー", latest_reviews(None, 6))}
+{ranking_block}{render_review_cards("ネタフルの最新レビュー", latest_reviews(None, 6))}
 {list_section}
 {archive_link}
 {render_about()}"""
@@ -1546,6 +1606,8 @@ def generate_sitemap(items: list[dict], months: list[str]) -> str:
         (site_url + "archive/", max_lastmod(ended)),
         (site_url + "chains/", max_lastmod(items)),
     ]
+    if RANKING:
+        urls.append((site_url + "ranking/", ""))
     for c in CHAINS:
         urls.append((f"{site_url}chains/{c['slug']}/", max_lastmod([it for it in items if it["chain"] == c["slug"]])))
     for m in months:
@@ -1569,6 +1631,16 @@ def main() -> int:
     items = [it for it in all_items if not is_regular(it)]
     regular_items = [it for it in all_items if is_regular(it)]
     DOCS.mkdir(parents=True, exist_ok=True)
+
+    # アクセスランキング。0件なら欄もページもリンクも出さない(前回のページが残っていれば消す)。
+    # 対象は販売中の限定・定番メニューの商品ページ(終了したメニューは落とす)
+    ranking_entries, ranking_period = build_ranking(all_items)
+    set_ranking(ranking_entries, ranking_period)
+    if RANKING:
+        (DOCS / "ranking").mkdir(parents=True, exist_ok=True)
+        (DOCS / "ranking" / "index.html").write_text(render_ranking_page(), encoding="utf-8")
+    elif (DOCS / "ranking").is_dir():
+        shutil.rmtree(DOCS / "ranking")
 
     (DOCS / "index.html").write_text(render_top(items), encoding="utf-8")
 
