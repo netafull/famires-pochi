@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "famires",
-  "generated_at": "2026-12-11T07:19:08+09:00",
+  "generated_at": "2026-12-12T07:18:42+09:00",
   "period": {
-    "start": "2026-12-04",
-    "end": "2026-12-10"
+    "start": "2026-12-05",
+    "end": "2026-12-11"
   },
   "items": [
     {
@@ -21,11 +21,11 @@
     },
     {
       "rank": 4,
-      "path": "/items/dennys-takeout-e96d3b4e5a.html"
+      "path": "/items/cocos-grand-hamburg-beefstew_foilpack2203.html"
     },
     {
       "rank": 5,
-      "path": "/items/jollypasta-lunch-l_sausage_tomato.html"
+      "path": "/items/dennys-takeout-e96d3b4e5a.html"
     },
     {
       "rank": 6,
@@ -33,59 +33,59 @@
     },
     {
       "rank": 7,
-      "path": "/items/jollypasta-season-r_cheese_creammeet.html"
+      "path": "/items/jollypasta-lunch-l_sausage_tomato.html"
     },
     {
       "rank": 8,
-      "path": "/items/joyfull-526.html"
+      "path": "/items/joyfull-119.html"
     },
     {
       "rank": 9,
-      "path": "/items/bigboy-grand-005d4e7d25.html"
+      "path": "/items/jollypasta-season-r_cheese_creammeet.html"
     },
     {
       "rank": 10,
-      "path": "/items/cocos-cat273-caramel_montblanc2612.html"
+      "path": "/items/joyfull-526.html"
     },
     {
       "rank": 11,
-      "path": "/items/cocos-cat273-caramel_parfait2612.html"
+      "path": "/items/cocos-cat273-caramel_montblanc2612.html"
     },
     {
       "rank": 12,
-      "path": "/items/cocos-marron2610-shaved_ice_mini_shinemuscat2609.html"
+      "path": "/items/cocos-cat273-caramel_parfait2612.html"
     },
     {
       "rank": 13,
-      "path": "/items/jollypasta-antipasto-a_3_sausages.html"
+      "path": "/items/dennys-rice-marinated-fried-chicken-jambalaya.html"
     },
     {
       "rank": 14,
-      "path": "/items/jollypasta-dolce-d_apple_dolce.html"
+      "path": "/items/dennys-takeout-650623fe30.html"
     },
     {
       "rank": 15,
-      "path": "/items/jollypasta-dolce-d_dolce_cioccolata.html"
+      "path": "/items/dennys-takeout-6e4e661516.html"
     },
     {
       "rank": 16,
-      "path": "/items/jollypasta-wahu-j_seafood_soymilksoup.html"
+      "path": "/items/jollypasta-antipasto-a_3_sausages.html"
     },
     {
       "rank": 17,
-      "path": "/items/joyfull-101.html"
+      "path": "/items/jollypasta-dolce-d_apple_dolce.html"
     },
     {
       "rank": 18,
-      "path": "/items/joyfull-460.html"
+      "path": "/items/jollypasta-dolce-d_dolce_cioccolata.html"
     },
     {
       "rank": 19,
-      "path": "/items/steakdon-1560.html"
+      "path": "/items/jollypasta-wahu-j_seafood_soymilksoup.html"
     },
     {
       "rank": 20,
-      "path": "/items/bigboy-grand-01c78ec260.html"
+      "path": "/items/joyfull-101.html"
     }
   ]
 }
