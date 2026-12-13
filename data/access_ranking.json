@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "famires",
-  "generated_at": "2026-12-13T07:18:44+09:00",
+  "generated_at": "2026-12-14T07:32:31+09:00",
   "period": {
-    "start": "2026-12-06",
-    "end": "2026-12-12"
+    "start": "2026-12-07",
+    "end": "2026-12-13"
   },
   "items": [
     {
@@ -25,15 +25,15 @@
     },
     {
       "rank": 5,
-      "path": "/items/joyfull-119.html"
+      "path": "/items/jollypasta-takeout-to_fishmash_pepe.html"
     },
     {
       "rank": 6,
-      "path": "/items/cocos-grand-hamburg-beefstew_foilpack2203.html"
+      "path": "/items/joyfull-119.html"
     },
     {
       "rank": 7,
-      "path": "/items/dennys-takeout-e96d3b4e5a.html"
+      "path": "/items/cocos-grand-hamburg-beefstew_foilpack2203.html"
     },
     {
       "rank": 8,
@@ -41,51 +41,51 @@
     },
     {
       "rank": 9,
-      "path": "/items/joyfull-526.html"
+      "path": "/items/dennys-takeout-e96d3b4e5a.html"
     },
     {
       "rank": 10,
-      "path": "/items/cocos-cat273-caramel_montblanc2612.html"
+      "path": "/items/jollypasta-season-r_cheese_oysterbacon.html"
     },
     {
       "rank": 11,
-      "path": "/items/jollypasta-lunch-l_sausage_tomato.html"
+      "path": "/items/cocos-cat273-caramel_montblanc2612.html"
     },
     {
       "rank": 12,
-      "path": "/items/jollypasta-season-r_cheese_creammeet.html"
-    },
-    {
-      "rank": 13,
-      "path": "/items/bigboy-grand-2fad28b7ca.html"
-    },
-    {
-      "rank": 14,
-      "path": "/items/cocos-cat273-caramel_parfait2612.html"
-    },
-    {
-      "rank": 15,
       "path": "/items/cocos-takeout-cocos_christmas2612.html"
     },
     {
+      "rank": 13,
+      "path": "/items/jollypasta-dolce-d_dolce_cioccolata.html"
+    },
+    {
+      "rank": 14,
+      "path": "/items/jollypasta-lunch-l_sausage_tomato.html"
+    },
+    {
+      "rank": 15,
+      "path": "/items/jollypasta-season-r_cheese_creammeet.html"
+    },
+    {
       "rank": 16,
-      "path": "/items/dennys-pasta-melty-cheese-hamburgcurry-doria.html"
+      "path": "/items/joyfull-526.html"
     },
     {
       "rank": 17,
-      "path": "/items/dennys-rice-marinated-fried-chicken-jambalaya.html"
+      "path": "/items/bigboy-grand-2fad28b7ca.html"
     },
     {
       "rank": 18,
-      "path": "/items/dennys-takeout-650623fe30.html"
+      "path": "/items/bigboy-grand-ac9bb29049.html"
     },
     {
       "rank": 19,
-      "path": "/items/dennys-takeout-6e4e661516.html"
+      "path": "/items/cocos-cat273-caramel_parfait2612.html"
     },
     {
       "rank": 20,
-      "path": "/items/jollypasta-antipasto-a_3_sausages.html"
+      "path": "/items/cocos-takeout-to_jr_rascal_foilpack2309.html"
     }
   ]
 }
