@@ -283,21 +283,98 @@ def period_text(item: dict, detailed: bool = False) -> str:
         return s
     s = f"{head}〜 販売中"
     if detailed and item.get("planned_end_text"):
-        s += f"（終了予定：{item['planned_end_text']}）"
+        s += f"（終了予定：{planned_end_display(item['planned_end_text'])}）"
     return s
+
+
+def planned_end_display(text: str) -> str:
+    """「（終了予定：…）」に入れる文字列。「2027年2月上旬（予定）」のように末尾に「（予定）」が付いた値は、
+    「予定」が重ならないよう外す。旬は日付に変換せず、公式の言い方のまま出す。"""
+    return re.sub(r"[（(]予定[）)]$", "", text.strip())
+
+
+# ---- 期間の補足(人が公式プレスリリース等で確認した終了予定。period_supplements.json) ----
+# 巡回で終了予定が取れなかった商品に、生成時だけ補う(data/ は書き換えない)。
+# 巡回で取れた planned_end_text がある商品はそちらを優先する。
+
+PERIOD_SUPPLEMENTS_PATH = ROOT / "period_supplements.json"
+SUPPLEMENT_START_WINDOW_DAYS = 7  # 商品の launch_date と補足の start_date の許容差(誤適用防止)
+_SUPPLEMENT_REQUIRED = ("chain", "fair_contains", "start_date", "end_text", "source_url", "checked")
+
+
+def load_period_supplements(path=None) -> list[dict]:
+    """period_supplements.json の supplements を検証して返す。ファイルが無ければ空リスト。
+    形式が壊れていれば ValueError(黙って無視すると、終了予定が付かない理由が分からなくなるため)。"""
+    p = Path(path) if path else PERIOD_SUPPLEMENTS_PATH
+    if not p.exists():
+        return []
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{p.name} がJSONとして読めません: {e}") from e
+    items = data.get("supplements", []) if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        raise ValueError(f"{p.name}: supplements が配列ではありません")
+    out = []
+    for i, it in enumerate(items):
+        if not isinstance(it, dict):
+            raise ValueError(f"{p.name}: supplements[{i}] がオブジェクトではありません")
+        for k in _SUPPLEMENT_REQUIRED:
+            v = it.get(k)
+            if not isinstance(v, str) or not v.strip():
+                raise ValueError(f"{p.name}: supplements[{i}] に {k} がありません")
+        if it["chain"] not in CHAIN_NAME:
+            raise ValueError(f"{p.name}: supplements[{i}] の chain「{it['chain']}」は config.json のチェーンにありません")
+        for k in ("start_date", "checked"):
+            try:
+                datetime.date.fromisoformat(it[k])
+            except ValueError as e:
+                raise ValueError(f"{p.name}: supplements[{i}] の {k} が YYYY-MM-DD ではありません") from e
+        if not re.match(r"^https?://", it["source_url"]):
+            raise ValueError(f"{p.name}: supplements[{i}] の source_url が http(s) ではありません")
+        out.append(it)
+    return out
+
+
+def apply_period_supplements(items: list[dict], supplements: list[dict] | None = None) -> int:
+    """販売中・期間限定の商品のうち、チェーン一致・fair_contains が fair か name に含まれ(NFKC)、
+    launch_date が補足の start_date の前後7日以内のものに、補足の end_text を planned_end_text として入れる
+    (表示時の補完。保存データは書き換えない)。launch_date が無い商品・巡回で終了予定が取れた商品・
+    定番・終了済みには当てない。入れた件数を返す。"""
+    if supplements is None:
+        supplements = load_period_supplements()
+    n = 0
+    for item in items:
+        if is_ended(item) or is_regular(item) or item.get("planned_end_text") or not item.get("launch_date"):
+            continue
+        try:
+            launch = datetime.date.fromisoformat(item["launch_date"])
+        except ValueError:
+            continue
+        hay = unicodedata.normalize("NFKC", f"{item.get('fair') or ''} {item.get('name') or ''}")
+        for sp in supplements:
+            if sp["chain"] != item.get("chain"):
+                continue
+            if unicodedata.normalize("NFKC", sp["fair_contains"]) not in hay:
+                continue
+            start = datetime.date.fromisoformat(sp["start_date"])
+            if abs((launch - start).days) > SUPPLEMENT_START_WINDOW_DAYS:
+                continue
+            item["planned_end_text"] = sp["end_text"]
+            item["planned_end_source"] = "period_supplement"
+            n += 1
+            break
+    return n
 
 
 def end_date_note(item: dict) -> str | None:
     """事実表の「いつまで」行の値。販売中・期間限定・終了予定が無い商品だけに出す
     (2026-12-04のオーナー決定。「いつまで」で探す人に、調べた結果を正直に答えるため)。
     定番(終了の概念が無い)と終了済みには出さない。
-    ココスは公式の記事本文に終了予定の発表があるのに、巡回が本文を取得していないため
-    拾えていない。「公式発表が見当たりません」と書くと事実とずれるので、
-    ココスだけ公式サイトへの確認案内にする(オーナー判断 2026-12-04)。"""
+    ココスは2026-12-14から記事本文の終了予定を巡回で拾う(planned_end_text)ようになったので、
+    2026-12-04に置いていた「公式サイトでご確認ください」の特例は外し、他チェーンと同じ文言にした。"""
     if is_ended(item) or is_regular(item) or item.get("planned_end_text"):
         return None
-    if item.get("chain") == "cocos":
-        return "公式サイトでご確認ください"
     return "公式発表が見当たりません"
 
 
@@ -1637,6 +1714,7 @@ def main() -> int:
     # 定番は、トップ・アーカイブ・チェーン別のフェアの一覧には混ぜない。
     # チェーン別ページの「定番メニュー」の節・商品ページ・検索・サイトマップにだけ出す
     all_items = load_all_products()
+    apply_period_supplements(all_items)  # 人が確認した終了予定を生成時だけ補う(壊れていれば ValueError で止める)
     items = [it for it in all_items if not is_regular(it)]
     regular_items = [it for it in all_items if is_regular(it)]
     DOCS.mkdir(parents=True, exist_ok=True)

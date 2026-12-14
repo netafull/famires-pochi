@@ -178,6 +178,37 @@ def planned_end_ranges_in_text(text: str | None, ref: datetime.date) -> list[tup
 
 
 
+_END_PHRASE_RE = re.compile(
+    r"(?:(\d{4})年\s*)?(\d{1,2})月\s*(上旬|中旬|下旬|(\d{1,2})日)\s*(?:頃|ごろ)?\s*(?:に|まで)?\s*"
+    r"(?:の)?\s*(?:販売|提供)?\s*(?:を)?\s*終了\s*(?:の)?\s*予定")
+
+
+def planned_end_phrase_in_text(text: str | None, ref: datetime.date) -> str | None:
+    """記事本文の「※1月下旬に販売終了予定です」「※2026年12月上旬に販売終了予定です」「1月12日に販売終了予定」を読み、
+    表示用の文字列を返す。旬(上旬/中旬/下旬)は日付に変換せず公式の言い方のまま「2027年1月下旬」、
+    日付は「2027年1月12日まで」。年が無ければ ref(記事の日付)から補い、記事の月より前の月なら翌年にする
+    (12月の記事の「1月下旬」→翌年)。見つからない・日付として不正・複数の別の終了予定が書かれている
+    (記事が複数の商品を扱い、どれの終了か決められない)ときは None。"""
+    t = unicodedata.normalize("NFKC", text or "")
+    found: list[str] = []
+    for m in _END_PHRASE_RE.finditer(t):
+        year, mo, kind, day = m.group(1), int(m.group(2)), m.group(3), m.group(4)
+        if not 1 <= mo <= 12:
+            continue
+        y = int(year) if year else (ref.year + 1 if mo < ref.month else ref.year)
+        if day:
+            try:
+                datetime.date(y, mo, int(day))
+            except ValueError:
+                continue
+            out = f"{y}年{mo}月{int(day)}日まで"
+        else:
+            out = f"{y}年{mo}月{kind}"
+        if out not in found:
+            found.append(out)
+    return found[0] if len(found) == 1 else None
+
+
 # ---------------------------------------------------------------------------
 # 共通: 価格の表記「1,790円（税込1,969円）」
 # ---------------------------------------------------------------------------
