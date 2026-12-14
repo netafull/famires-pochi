@@ -15,12 +15,12 @@
  "news_url": "https://www.cocos-jpn.co.jp/news/2026/menu/1126-123990.html",
  "news_date": "2026-11-26",
  "listed_at": null,
- "planned_end_text": null,
+ "planned_end_text": "2026年12月下旬",
  "limited_kind": "フェア",
  "stores_note": "一部の店舗で取扱商品、販売時間帯、価格が異なる場合があります",
  "official_url": "https://www.cocos-jpn.co.jp/menu/fair/monthly12/foilpackset_monthly2612.html",
  "first_seen_at": "2026-12-02T07:16:10+09:00",
- "last_seen_at": "2026-12-14",
+ "last_seen_at": "2026-12-15",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
@@ -33,5 +33,6 @@
  "launch_search_runs": 0,
  "source_list": [
   "www.cocos-jpn.co.jp/menu/fair/"
- ]
+ ],
+ "planned_end_source": "official_news_body"
 }

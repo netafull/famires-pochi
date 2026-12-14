@@ -1,14 +1,4 @@
 {
- "_health": {
-  "dennys": {
-   "days": 5,
-   "last_date": "2026-12-14"
-  },
-  "jonathan": {
-   "days": 5,
-   "last_date": "2026-12-14"
-  }
- },
  "bigboy": {},
  "cocos": {},
  "dennys": {},

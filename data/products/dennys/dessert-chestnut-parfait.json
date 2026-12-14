@@ -3,7 +3,7 @@
  "product_id": "dessert-chestnut-parfait",
  "name": "栗のパルフェ",
  "category": null,
- "fair": "デザート",
+ "fair": "栗デザート",
  "price": 737,
  "price_excl_tax": 670,
  "price_max": null,
@@ -20,7 +20,7 @@
  "stores_note": "一部の店舗(新宿西口店・赤坂駅前店・浅草雷門店など)では、価格や取り扱いが異なります",
  "official_url": "https://www.dennys.jp/menu/dessert/chestnut-parfait/",
  "first_seen_at": "2026-12-10T07:15:21+09:00",
- "last_seen_at": "2026-12-14",
+ "last_seen_at": "2026-12-15",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
@@ -30,7 +30,7 @@
    "price": 737
   }
  ],
- "launch_search_runs": 0,
+ "launch_search_runs": 1,
  "source_list": [
   "www.dennys.jp/menu/dessert/"
  ]
