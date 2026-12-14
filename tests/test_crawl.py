@@ -640,7 +640,9 @@ class TestCocosCrawl(unittest.TestCase):
             site = cocos_site()
             run_chain(crawl.crawl_cocos, site, "2026-11-23")
             # robots.txt(403)・フェアページ・定番14ページ・ニュースの17リクエスト
-            self.assertEqual(len(site.calls), 17)
+            # + 開始日の照合に使った記事2本(終了予定の本文確認。404でも1回ずつ。2026-12-14から)
+            self.assertEqual(len(site.calls), 19)
+            self.assertEqual(site.count("/news/2026/menu/1"), 2)
             self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["cocos"])
 
     def test_robots_txt_429_stays_blocked(self):
@@ -678,6 +680,122 @@ class TestCocosCrawl(unittest.TestCase):
             self.assertEqual(crepe["news_url"], COCOS + "/news/2026/menu/1105-122026.html")
             parfait = helpers.prod("cocos", "marron2610-shinemuscat_parfait2609")
             self.assertEqual((parfait["launch_date"], parfait["launch_date_source"]), ("2026-10-13", "official_news_fair"))
+
+    # ---- 記事本文からの終了予定(2026-12-14から) ----
+
+    ART_1105 = COCOS + "/news/2026/menu/1105-122026.html"
+    ART_1006 = COCOS + "/news/2026/menu/1006-115296.html"
+
+    @staticmethod
+    def article(note):
+        return f"<html><body><h1>お知らせ</h1><p>フェアが始まります。</p><p>{note}</p><p>お知らせ一覧に戻る</p></body></html>"
+
+    def test_planned_end_from_article_body_once_per_url_and_for_all_products_of_the_url(self):
+        with TempData():
+            site = cocos_site()
+            site.set(self.ART_1105, self.article("※ 12月下旬に販売終了予定です。"))
+            site.set(self.ART_1006, self.article("※2026年12月上旬に販売終了予定です"))
+            run_chain(crawl.crawl_cocos, site, "2026-11-23")
+            crepe = helpers.prod("cocos", "limited_sweets-roasted_sweet_potato_crepe2611")
+            self.assertEqual(crepe["planned_end_text"], "2026年12月下旬")  # 記事月(11月)以降なので同じ年
+            self.assertEqual(crepe["planned_end_source"], "official_news_body")
+            parfait = helpers.prod("cocos", "marron2610-shinemuscat_parfait2609")
+            self.assertEqual(parfait["planned_end_text"], "2026年12月上旬")
+            # 同じ記事を持つ商品(開始日の照合が同じ記事に当たった商品)は全部に入る。記事は1回だけ取る
+            by_url = {}
+            for p in crawl.load_chain_products("cocos"):
+                if p.get("news_url"):
+                    by_url.setdefault(p["news_url"], []).append(p)
+                    self.assertTrue(p["planned_end_text"])
+            self.assertEqual(site.count("/news/2026/menu/1"), len(by_url))
+            self.assertEqual(len(site.calls), len(set(site.calls)))
+
+    def test_article_body_not_fetched_again_once_found_and_search_runs_are_capped(self):
+        with TempData():
+            site = cocos_site()
+            site.set(self.ART_1105, self.article("※1月下旬に販売終了予定です。"))
+            # 10/6の記事には終了予定の記載が無い
+            site.set(self.ART_1006, self.article("※店舗により異なります。"))
+            run_chain(crawl.crawl_cocos, site, "2026-11-23")
+            crepe = helpers.prod("cocos", "limited_sweets-roasted_sweet_potato_crepe2611")
+            self.assertEqual(crepe["planned_end_text"], "2027年1月下旬")  # 11月の記事の「1月」→翌年
+            parfait = helpers.prod("cocos", "marron2610-shinemuscat_parfait2609")
+            self.assertIsNone(parfait["planned_end_text"])
+            self.assertEqual(parfait["planned_end_search_runs"], 1)
+            # 2回目: 取れた記事は取り直さない。取れなかった記事は取る(試行は2回目)
+            site2 = cocos_site()
+            site2.set(self.ART_1105, self.article("※1月下旬に販売終了予定です。"))
+            site2.set(self.ART_1006, self.article("※店舗により異なります。"))
+            run_chain(crawl.crawl_cocos, site2, "2026-11-24")
+            self.assertNotIn(self.ART_1105, site2.calls)
+            self.assertIn(self.ART_1006, site2.calls)
+            self.assertEqual(helpers.prod("cocos", "marron2610-shinemuscat_parfait2609")["planned_end_search_runs"], 2)
+            # 上限(5回)に達したら取らない
+            for day in ("2026-11-25", "2026-11-26", "2026-11-27"):
+                run_chain(crawl.crawl_cocos, site2, day)
+            self.assertEqual(helpers.prod("cocos", "marron2610-shinemuscat_parfait2609")["planned_end_search_runs"],
+                             crawl.PLANNED_END_SEARCH_RUNS_MAX)
+            site3 = cocos_site()
+            site3.set(self.ART_1006, self.article("※店舗により異なります。"))
+            run_chain(crawl.crawl_cocos, site3, "2026-11-28")
+            self.assertNotIn(self.ART_1006, site3.calls)
+
+    def test_article_body_applies_retroactively_to_existing_products(self):
+        with TempData():
+            run_chain(crawl.crawl_cocos, cocos_site(), "2026-11-23")  # 記事は404のまま
+            self.assertIsNone(helpers.prod("cocos", "limited_sweets-roasted_sweet_potato_crepe2611")["planned_end_text"])
+            site = cocos_site()
+            site.set(self.ART_1105, self.article("※1月下旬に販売終了予定です。"))
+            run_chain(crawl.crawl_cocos, site, "2026-11-24")
+            self.assertEqual(helpers.prod("cocos", "limited_sweets-roasted_sweet_potato_crepe2611")["planned_end_text"],
+                             "2027年1月下旬")
+
+    def test_article_body_skips_regular_ended_and_products_without_news_url(self):
+        with TempData():
+            regulars = {crawl.parsers.COCOS_REGULAR_PAGES[0][0]: ("ハンバーグ", [("定番バーグ", 1000, 1100, "/menu/grand/hamburg/x.html")])}
+            site = cocos_site(regulars=regulars, news=[("/news/2026/menu/9.html", "2026-11-05", "全く別の発表")])
+            run_chain(crawl.crawl_cocos, site, "2026-11-23")
+            # news_url が無い(開始日が取れない)商品・定番では記事を取らない
+            self.assertEqual(site.count("/news/2026/menu/9"), 0)
+            self.assertEqual(site.count("/news/2026/menu/1"), 0)
+            self.assertTrue(all(p.get("planned_end_search_runs", 0) == 0 for p in crawl.load_chain_products("cocos")))
+
+    def test_article_body_stops_quietly_at_request_limit_without_counting_a_try(self):
+        with TempData():
+            run_chain(crawl.crawl_cocos, cocos_site(), "2026-11-23")  # news_url を持たせる(記事は404)
+            for p in crawl.load_chain_products("cocos"):
+                p["planned_end_search_runs"] = 0
+                crawl.save_product("cocos", p)
+            site = cocos_site()
+            site.set(self.ART_1105, self.article("※1月下旬に販売終了予定です。"))
+            def limited(chain, url):
+                if "/news/2026/menu/1" in url:
+                    raise RuntimeError("cocos: 1回の実行あたりのリクエスト上限(20)に達しました")
+                return site(chain, url)
+            pend, st = run_chain(crawl.crawl_cocos, limited, "2026-11-24")
+            self.assertFalse(st["cocos"]["blocked"])
+            self.assertEqual(st["cocos"]["failed"], 0)
+            self.assertEqual(pend["cocos"], {})
+            for p in crawl.load_chain_products("cocos"):
+                self.assertIsNone(p["planned_end_text"])
+                self.assertEqual(p["planned_end_search_runs"], 0)
+
+    def test_article_body_block_stops_the_run(self):
+        with TempData():
+            run_chain(crawl.crawl_cocos, cocos_site(), "2026-11-23")
+            site = cocos_site()
+            site.set(self.ART_1105, BlockedError("HTTP 403: " + self.ART_1105))
+            _, st = run_chain(crawl.crawl_cocos, site, "2026-11-24")
+            self.assertTrue(st["cocos"]["blocked"])
+
+    def test_article_body_counts_detail_requests(self):
+        with TempData():
+            site = cocos_site()
+            site.set(self.ART_1105, self.article("※1月下旬に販売終了予定です。"))
+            _, st = run_chain(crawl.crawl_cocos, site, "2026-11-23")
+            # ニュース一覧1 + 取れた記事1(404の記事は、既存の流儀どおり成功した取得だけ数える)
+            self.assertEqual(st["cocos"]["detail_requests"], 2)
+
 
     def test_unmatched_news_leaves_recording_start(self):
         with TempData():

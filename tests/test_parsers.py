@@ -113,6 +113,31 @@ class TestDennysNews(unittest.TestCase):
         self.assertEqual(P.planned_end_ranges_in_text("予約は12月25日まで", ref), [])
         self.assertEqual(P.planned_end_ranges_in_text("期間限定で販売します", ref), [])
 
+    def test_planned_end_phrase(self):
+        import datetime
+        ref = datetime.date(2026, 12, 3)
+        f = P.planned_end_phrase_in_text
+        # 旬は日付に変換せず公式の言い方のまま。年が無く記事月より前の月なら翌年(12月の記事の「1月下旬」)
+        self.assertEqual(f("※1月下旬に販売終了予定です。", ref), "2027年1月下旬")
+        self.assertEqual(f("※ 12月下旬に販売終了予定です。", ref), "2026年12月下旬")
+        self.assertEqual(f("※ 2月上旬頃に販売終了予定です", ref), "2027年2月上旬")
+        self.assertEqual(f("※6月中旬ごろに販売終了予定", ref), "2027年6月中旬")
+        # 年つき(全角数字も読む)
+        self.assertEqual(f("※2026年12月上旬に販売終了予定です", datetime.date(2026, 10, 6)), "2026年12月上旬")
+        self.assertEqual(f("※２０２７年１月中旬に販売終了予定です", ref), "2027年1月中旬")
+        # 日付
+        self.assertEqual(f("※1月12日に販売終了予定です。", ref), "2027年1月12日まで")
+        self.assertEqual(f("※12月25日に販売終了予定です。", ref), "2026年12月25日まで")
+        self.assertIsNone(f("※2月30日に販売終了予定です。", ref))  # 存在しない日付
+        # 該当なし・終了予定でない言い回し・複数の別の終了予定(どれの終了か決められない)
+        self.assertIsNone(f("※505店舗で販売予定です。(12月3日時点)", ref))
+        self.assertIsNone(f("1月下旬にフェア開始予定です", ref))
+        self.assertIsNone(f("", ref))
+        self.assertIsNone(f(None, ref))
+        self.assertIsNone(f("※1月下旬に販売終了予定です。※2月上旬に販売終了予定です。", ref))
+        # 同じ終了予定が2回書かれていれば1つとみなす
+        self.assertEqual(f("※1月下旬に販売終了予定です。 ※1月下旬に販売終了予定です。", ref), "2027年1月下旬")
+
     def test_garbage_is_empty(self):
         self.assertEqual(P.parse_dennys_news("<html>変わった</html>"), [])
 

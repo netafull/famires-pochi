@@ -63,10 +63,17 @@ class TestPriceAndPeriod(unittest.TestCase):
         self.assertEqual(G.period_text(item(launch_date="2026-10-28"), detailed=True),
                          "2026-10-28〜 販売中")
 
-    def test_end_date_note_cocos_points_to_official_site(self):
-        # ココスは公式の記事本文に終了予定の発表があるのに巡回が拾えていないため、
-        # 「公式発表が見当たりません」とは書かず公式サイトへの確認案内にする(オーナー判断 2026-12-04)
-        self.assertEqual(G.end_date_note(item(chain="cocos")), "公式サイトでご確認ください")
+    def test_end_date_note_cocos_same_as_other_chains(self):
+        # ココスは2026-12-14から記事本文の終了予定を巡回で拾うので、「公式サイトでご確認ください」の特例は無い
+        self.assertEqual(G.end_date_note(item(chain="cocos")), "公式発表が見当たりません")
+        self.assertIsNone(G.end_date_note(item(chain="cocos", planned_end_text="2027年1月下旬")))
+
+    def test_period_detailed_with_planned_end_dekade_does_not_double_yotei(self):
+        # 旬は日付に変換せず公式の言い方のまま。末尾の「（予定）」は「終了予定：」と重なるので外す
+        it = item(launch_date="2026-12-08", planned_end_text="2027年1月下旬")
+        self.assertEqual(G.period_text(it, detailed=True), "2026-12-08〜 販売中（終了予定：2027年1月下旬）")
+        it = item(launch_date="2026-12-08", planned_end_text="2027年2月上旬（予定）")
+        self.assertEqual(G.period_text(it, detailed=True), "2026-12-08〜 販売中（終了予定：2027年2月上旬）")
 
     def test_period_detailed_with_planned_end(self):
         it = item(launch_date="2026-10-28", planned_end_text="2026年12月20日まで")
@@ -80,6 +87,97 @@ class TestPriceAndPeriod(unittest.TestCase):
         self.assertNotIn("いつまで", G.period_text(it, detailed=True))
 
 
+class TestPeriodSupplements(unittest.TestCase):
+    def write(self, data):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        f = Path(d.name) / "period_supplements.json"
+        f.write_text(data if isinstance(data, str) else json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return f
+
+    def sp(self, **kw):
+        base = {"chain": "dennys", "fair_contains": "蜜いも", "start_date": "2026-10-28",
+                "end_text": "2027年1月12日まで", "source_url": "https://example.com/pr", "checked": "2026-12-14"}
+        base.update(kw)
+        return base
+
+    def test_repo_file_exists_and_is_valid(self):
+        # 実データ(マルが後で記入する)が壊れていないことの確認。件数は問わない
+        self.assertTrue(G.PERIOD_SUPPLEMENTS_PATH.exists())
+        self.assertIsInstance(G.load_period_supplements(), list)
+
+    def test_missing_file_is_empty(self):
+        self.assertEqual(G.load_period_supplements(Path("/nonexistent/period_supplements.json")), [])
+
+    def test_valid_file_loads(self):
+        f = self.write({"_comment": "x", "supplements": [self.sp(note="メモ")]})
+        self.assertEqual(len(G.load_period_supplements(f)), 1)
+
+    def test_broken_files_raise(self):
+        bad = [
+            "{ not json",
+            {"supplements": "x"},
+            {"supplements": ["x"]},
+            {"supplements": [self.sp(chain="nosuch")]},
+            {"supplements": [self.sp(start_date="2026/10/28")]},
+            {"supplements": [self.sp(start_date="2026-13-01")]},
+            {"supplements": [self.sp(checked="昨日")]},
+            {"supplements": [self.sp(source_url="ftp://x")]},
+            {"supplements": [self.sp(source_url="www.example.com")]},
+            {"supplements": [{k: v for k, v in self.sp().items() if k != "end_text"}]},
+            {"supplements": [self.sp(fair_contains="")]},
+            {"supplements": [self.sp(end_text=None)]},
+        ]
+        for data in bad:
+            with self.subTest(data=data):
+                with self.assertRaises(ValueError):
+                    G.load_period_supplements(self.write(data))
+
+    def test_applies_within_seven_days_only(self):
+        sps = [self.sp()]
+        near = item(launch_date="2026-11-04")   # +7日: 当たる
+        far = item(launch_date="2026-11-05")    # +8日: 当たらない
+        before = item(launch_date="2026-10-21")  # -7日: 当たる
+        unknown = item()                         # launch_date なし: 当てない(誤適用防止)
+        self.assertEqual(G.apply_period_supplements([near, far, before, unknown], sps), 2)
+        self.assertEqual(near["planned_end_text"], "2027年1月12日まで")
+        self.assertEqual(near["planned_end_source"], "period_supplement")
+        self.assertIsNone(far["planned_end_text"])
+        self.assertEqual(before["planned_end_text"], "2027年1月12日まで")
+        self.assertIsNone(unknown["planned_end_text"])
+
+    def test_matches_fair_or_name_nfkc_and_chain(self):
+        sps = [self.sp(fair_contains="ＡＢＣフェア")]  # 全角で書いても半角の商品名に当たる
+        by_fair = item(launch_date="2026-10-28", fair="ABCフェア開催中", name="何か")
+        by_name = item(pid="b", launch_date="2026-10-28", fair="別", name="ABCフェア限定パフェ")
+        other = item(pid="c", launch_date="2026-10-28", fair="別", name="別の商品")
+        other_chain = item(chain="cocos", pid="d", launch_date="2026-10-28", fair="ABCフェア")
+        G.apply_period_supplements([by_fair, by_name, other, other_chain], sps)
+        self.assertTrue(by_fair["planned_end_text"] and by_name["planned_end_text"])
+        self.assertIsNone(other["planned_end_text"])
+        self.assertIsNone(other_chain["planned_end_text"])
+
+    def test_crawled_value_wins_and_regular_and_ended_are_skipped(self):
+        sps = [self.sp()]
+        crawled = item(launch_date="2026-10-28", planned_end_text="2026年12月20日まで")
+        regular = item(pid="r", launch_date="2026-10-28", limited_kind="定番")
+        ended = item(pid="e", launch_date="2026-10-28", status="ended", ended_observed_at="2026-12-01")
+        self.assertEqual(G.apply_period_supplements([crawled, regular, ended], sps), 0)
+        self.assertEqual(crawled["planned_end_text"], "2026年12月20日まで")
+        self.assertIsNone(regular["planned_end_text"])
+        self.assertIsNone(ended["planned_end_text"])
+
+    def test_applied_item_shows_end_in_period_and_drops_note(self):
+        it = item(launch_date="2026-10-28")
+        self.assertEqual(G.end_date_note(it), "公式発表が見当たりません")
+        G.apply_period_supplements([it], [self.sp(end_text="2027年2月上旬（予定）")])
+        self.assertIsNone(G.end_date_note(it))
+        self.assertEqual(G.period_text(it, detailed=True), "2026-10-28〜 販売中（終了予定：2027年2月上旬）")
+        h = G.render_item_page(it)
+        self.assertNotIn("<th>いつまで</th>", h)
+        self.assertIn("（終了予定：2027年2月上旬）", h)
+
+
 class TestItemPage(unittest.TestCase):
     def test_item_page_says_end_not_announced(self):
         h = G.render_item_page(item(launch_date="2026-10-28"))
@@ -90,10 +188,10 @@ class TestItemPage(unittest.TestCase):
         self.assertNotIn("<th>いつまで</th>", h2)
         h3 = G.render_item_page(item(limited_kind="定番", launch_date="2026-10-28"))
         self.assertNotIn("<th>いつまで</th>", h3)
-        # ココスは公式サイトへの確認案内の行になる
+        # ココスも他チェーンと同じ文言(2026-12-14に特例を外した)
         h4 = G.render_item_page(item(chain="cocos", launch_date="2026-10-28"))
-        self.assertIn("<tr><th>いつまで</th><td>公式サイトでご確認ください</td></tr>", h4)
-        self.assertNotIn("公式発表が見当たりません", h4)
+        self.assertIn("<tr><th>いつまで</th><td>公式発表が見当たりません</td></tr>", h4)
+        self.assertNotIn("公式サイトでご確認ください</td>", h4)
 
     def test_facts_only_and_source_link(self):
         h = G.render_item_page(item(launch_date="2026-10-28"))

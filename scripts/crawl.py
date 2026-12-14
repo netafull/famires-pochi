@@ -572,6 +572,7 @@ def set_initial_price(product: dict, price: int | None, price_max: int | None, t
 LAUNCH_WINDOW_BEFORE_DAYS = 120
 LAUNCH_WINDOW_AFTER_DAYS = 14
 LAUNCH_SEARCH_RUNS_MAX = 3  # 本文の取得まで使う探索は、新しい商品について最大この回数
+PLANNED_END_SEARCH_RUNS_MAX = 5  # 記事本文から終了予定を探す回数の上限(商品ごと。取れない記事を毎日取り直さない)
 
 
 def launch_name_keys(name: str) -> list[str]:
@@ -1346,25 +1347,85 @@ def crawl_cocos(getter, pending: dict, stats: dict, today: str | None = None) ->
         if e["official_url"] != p.get("official_url"):
             p["official_url"] = e["official_url"]
 
+    # 終了予定(2026-12-14から): ココスの公式ニュース記事の本文に「※1月下旬に販売終了予定です」のように
+    # 旬単位で書かれる。販売中のフェア商品のうち news_url を持つ(開始日の照合に使った記事がある)ものについて、
+    # その記事を **URLごとに1回だけ** 取って読む。同じ記事を持つ商品には同じ結果を入れる(記事は1商品とは限らない)。
+    # 取れた商品は planned_end_text が入るので次回以降は対象外。取れなかった商品は planned_end_search_runs を
+    # 数え、PLANNED_END_SEARCH_RUNS_MAX 回で諦める。呼び出しは enrich の中(開始日の照合の直後)にして、
+    # run.finish が商品を保存する前に値が入るようにしている(既存商品にもさかのぼって効く)。
+    article_cache: dict[str, str | None] = {}
+    budget = {"out": False}
+
+    def article_text(url: str) -> str | None:
+        """記事本文の平文。同じURLは1回だけ取る。取れなかった(404・取得失敗)ときは None(その回は再取得しない)。
+        1回の実行あたりの上限に達したら静かに諦める(None・budget["out"]。試行回数は数えない)。
+        ブロック(BlockedError)は握りつぶさず呼び出し側(run.finish)に任せて止める。"""
+        if url in article_cache:
+            return article_cache[url]
+        if budget["out"]:
+            return None
+        path = url[len(COCOS_BASE):]
+        try:
+            if not robots.allowed(COCOS_BASE, path):
+                article_cache[url] = None
+                return None
+            html = getter(chain, url)
+            st["detail_requests"] += 1
+        except BlockedError:
+            raise
+        except NotFoundError as ex:
+            print(f"[warn] cocos 記事本文 {path}: {ex}", file=sys.stderr)
+            article_cache[url] = None
+            return None
+        except Exception as ex:  # noqa: BLE001
+            if "リクエスト上限" in str(ex):
+                budget["out"] = True
+                print(f"[info] cocos: リクエスト上限のため記事本文の取得は次回へ({path})", file=sys.stderr)
+                return None
+            print(f"[warn] cocos 記事本文 {path}: {ex}", file=sys.stderr)
+            article_cache[url] = None
+            return None
+        article_cache[url] = parsers.strip_html(html)
+        return article_cache[url]
+
+    def enrich_planned_end(p) -> None:
+        url = p.get("news_url") or ""
+        if (p.get("status") == "ended" or p.get("planned_end_text") or not url.startswith(COCOS_BASE + "/")
+                or int(p.get("planned_end_search_runs") or 0) >= PLANNED_END_SEARCH_RUNS_MAX):
+            return
+        try:
+            ref = datetime.date.fromisoformat(p.get("news_date") or "")
+        except ValueError:
+            return
+        text = article_text(url)
+        if url not in article_cache:
+            return  # 上限に当たって取れなかった回は試行に数えない
+        end = parsers.planned_end_phrase_in_text(text, ref) if text else None
+        if end:
+            p["planned_end_text"] = end
+            p["planned_end_source"] = "official_news_body"
+        else:
+            p["planned_end_search_runs"] = int(p.get("planned_end_search_runs") or 0) + 1
+
     def enrich(p, e, is_new):
         if e.get("regular"):
-            return  # 定番に開始日は付けない
-        if not (needs_launch(p) and (is_new or int(p.get("launch_search_runs") or 0) < LAUNCH_SEARCH_RUNS_MAX)):
-            return
-        hit = find_launch(p["name"], news.get(), launch_ref(p), all_names)
-        base = re.split(r"[～〜~]", p["name"])[0]  # デニーズと同じく、副題(～以降)を落とした名前でも照合する
-        if hit is None and base != p["name"]:
-            hit = find_launch(base, news.get(), launch_ref(p), all_names)
-        if hit is None and p.get("fair"):
-            hit = find_launch(p["fair"], news.get(), launch_ref(p), [])
+            return  # 定番に開始日・終了予定は付けない
+        if needs_launch(p) and (is_new or int(p.get("launch_search_runs") or 0) < LAUNCH_SEARCH_RUNS_MAX):
+            hit = find_launch(p["name"], news.get(), launch_ref(p), all_names)
+            base = re.split(r"[～〜~]", p["name"])[0]  # デニーズと同じく、副題(～以降)を落とした名前でも照合する
+            if hit is None and base != p["name"]:
+                hit = find_launch(base, news.get(), launch_ref(p), all_names)
+            if hit is None and p.get("fair"):
+                hit = find_launch(p["fair"], news.get(), launch_ref(p), [])
+                if hit:
+                    hit["via"] = "fair"  # 商品名でなくフェア名での照合(本文由来と同じく「ずれることがある」扱い)
             if hit:
-                hit["via"] = "fair"  # 商品名でなくフェア名での照合(本文由来と同じく「ずれることがある」扱い)
-        if hit:
-            apply_launch(p, hit, "official_news")
-            if hit.get("via") == "fair":
-                p["launch_date_source"] = "official_news_fair"
-        else:
-            p["launch_search_runs"] = int(p.get("launch_search_runs") or 0) + 1
+                apply_launch(p, hit, "official_news")
+                if hit.get("via") == "fair":
+                    p["launch_date_source"] = "official_news_fair"
+            else:
+                p["launch_search_runs"] = int(p.get("launch_search_runs") or 0) + 1
+        enrich_planned_end(p)
 
     run.finish(entries, complete, build, refresh, enrich, present_extra=present_extra or None)
 
