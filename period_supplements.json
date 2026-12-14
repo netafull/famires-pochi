@@ -1,4 +1,23 @@
 {
   "_comment": "巡回で終了予定が取れない商品に、人が公式プレスリリース等で確認した終了予定を補う。生成時だけ適用(data/は書き換えない)。巡回で取れた planned_end_text があれば巡回値を優先。1件の形: chain(slug), fair_contains(fair か name に含まれる語・NFKC比較), start_date(YYYY-MM-DD・公式の開始日。商品の launch_date が前後7日以内のものだけに当てる), end_text(表示する文字列。例「2027年1月12日まで」「2027年2月上旬（予定）」), source_url(確認したプレスリリース等 http(s)), checked(確認日 YYYY-MM-DD), note(任意)",
-  "supplements": []
+  "supplements": [
+    {
+      "chain": "joyfull",
+      "fair_contains": "第1弾限定",
+      "start_date": "2026-12-01",
+      "end_text": "2026年12月22日15時まで",
+      "source_url": "https://prtimes.jp/main/html/rd/p/000000410.000023968.html",
+      "checked": "2026-12-14",
+      "note": "ジョイフル×ハイキュー!!コラボ第1弾限定メニュー。全期間分より先に置く(先に当たった補足が優先されるため)"
+    },
+    {
+      "chain": "joyfull",
+      "fair_contains": "ハイキュー",
+      "start_date": "2026-12-01",
+      "end_text": "2027年1月19日15時まで",
+      "source_url": "https://prtimes.jp/main/html/rd/p/000000410.000023968.html",
+      "checked": "2026-12-14",
+      "note": "ジョイフル×ハイキュー!!コラボ全期間メニュー"
+    }
+  ]
 }
