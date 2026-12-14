@@ -167,7 +167,8 @@
   "drink_bar"
  ],
  "jonathan_exclude_names": [
-  "ドリンクバーセット"
+  "ドリンクバーセット",
+  "ランチドリンクバーセット"
  ],
  "cocos_exclude_words": [
   "追加"
