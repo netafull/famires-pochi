@@ -266,7 +266,8 @@ def _dennys_name(inner: str) -> str:
 
 def parse_dennys_fair_page(html: str, fair_path: str) -> dict:
     """フェアページから {title, items:[{pid, name, price, price_excl_tax, link}]}。
-    商品は ①<p class="menuTitle"> + <p class="price"> の組、②セット欄の <dt>名前</dt><dd>価格</dd>。
+    商品は ①<p class="menuTitle"> + <p class="price"> の組、②セット欄の <dt>名前</dt><dd>価格</dd>、
+    ③<h2>名前</h2> + <p class="price"> の組(2026-12の栗デザートのページ)。
     識別キーは、商品ページへのリンク(/menu/dessert/xxx/)があればそのパス、無ければフェアのパス＋正規化した商品名。
     ページ名(h1.label)が無ければ ValueError(構造変更の疑い)。価格が取れた商品が0件なら items は空(呼び出し側が「不完全」とする)。"""
     h = _strip_comments(html)
@@ -276,7 +277,11 @@ def parse_dennys_fair_page(html: str, fair_path: str) -> dict:
     fair_slug = fair_path.strip("/").split("/")[-1]
     pair_re = re.compile(r'<p class="menuTitle">(.*?)</p>\s*<p class="price">(.*?)</p>', re.S)
     dl_re = re.compile(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", re.S)
+    # ③2026-12 の栗デザートのページから: 名前が <h2>(<div class="txtInner"> の中)で、直後に <p class="price"> が続く形。
+    # h2 と p.price が空白だけで隣り合うものに限る(ページ内の別用途の h2 を拾わない)
+    h2_re = re.compile(r'<h2(?:\s[^>]*)?>((?:(?!</h2>).)*?)</h2>\s*<p class="price">(.*?)</p>', re.S)
     marks = [(m.start(), m.end(), m.group(1), m.group(2), "t") for m in pair_re.finditer(h)]
+    marks += [(m.start(), m.end(), m.group(1), m.group(2), "t") for m in h2_re.finditer(h)]
     marks += [(m.start(), m.end(), m.group(1), m.group(2), "d") for m in dl_re.finditer(h)]
     marks.sort()
     items, seen = [], set()
@@ -389,6 +394,12 @@ JONATHAN_FAIR_PATH = "/jonathan/menu/fair/index.html"
 JONATHAN_NAME_MAX = 80
 JONATHAN_NAME_MIN = 3
 
+# ジョナサンの価格表記は2種類ある: 「1,699円（税込1,869円）」(〜2026-12-08)と「¥1,799（税込¥1,979）」(2026-12-09〜)。
+# 両方を読む。groups: (＋, 税抜(円), 税込(円), 税抜(¥), 税込(¥))
+_JON_PRICE_RE = re.compile(
+    r"(＋|\+)?\s*(?:([\d,]+)\s*円\s*[（(]\s*税込\s*([\d,]+)\s*円\s*[）)]"
+    r"|[¥￥]\s*([\d,]+)\s*[（(]\s*税込\s*[¥￥]\s*([\d,]+)\s*[）)])")
+
 
 def parse_jonathan_menu_links(html: str) -> list[dict]:
     """メニュートップ(/jonathan/menu/)のおすすめスライドから [{slug, path, title}]。
@@ -415,6 +426,7 @@ def parse_jonathan_alt(alt: str | None) -> list[dict]:
     説明の断片が1つの文字列に入っている。価格(「N円（税込M円）」)ごとに、その直前の区切り
     (「。」「、」「：」・直前の価格の終わり。括弧の中の区切りは無視)から価格までを商品名とする。
     ・「＋180円」「各＋50円」のような追加料金(トッピング)は商品にしない
+    ・名前が「＋」で始まるもの(追加メニュー)も同じく捨てる
     ・名前が短すぎる(3文字未満)・長すぎる(80文字超。説明の断片)ものは捨てる"""
     s = unicodedata.normalize("NFC", alt or "")
     depth, d = [], 0  # 各位置の直前までの括弧の深さ
@@ -424,9 +436,9 @@ def parse_jonathan_alt(alt: str | None) -> list[dict]:
             d += 1
         elif ch in "）)" and d > 0:
             d -= 1
-    delims = [i for i, ch in enumerate(s) if ch in "。、：\n" and depth[i] == 0]
+    delims = [i for i, ch in enumerate(s) if ch in "。、：！\n" and depth[i] == 0]
     out, prev_end = [], 0
-    for m in _PRICE_PAIR_RE.finditer(s):
+    for m in _JON_PRICE_RE.finditer(s):
         start = m.start()
         seg_start = max([prev_end] + [i + 1 for i in delims if i < start])
         prev_end = m.end()
@@ -434,10 +446,12 @@ def parse_jonathan_alt(alt: str | None) -> list[dict]:
             continue
         name = re.sub(r"\s+", " ", s[seg_start:start]).strip(" 　、。")
         name = re.sub(r"^各\s*", "", name)
+        if name.startswith(("＋", "+")):  # 「＋DRINK BAR 30種類以上… ドリンクバーセット ¥399」のような追加メニュー
+            continue
         if not (JONATHAN_NAME_MIN <= len(name) <= JONATHAN_NAME_MAX):
             continue
-        out.append({"name": name, "price_excl_tax": int(m.group(2).replace(",", "")),
-                    "price": int(m.group(3).replace(",", ""))})
+        ex, inc = (m.group(2), m.group(3)) if m.group(2) else (m.group(4), m.group(5))
+        out.append({"name": name, "price_excl_tax": int(ex.replace(",", "")), "price": int(inc.replace(",", ""))})
     return out
 
 
@@ -451,7 +465,7 @@ def parse_jonathan_fair_page(html: str, page_slug: str) -> dict:
     items, seen = [], set()
     for m in re.finditer(r'<img\b[^>]*?\balt="([^"]*)"', h, re.S):
         alt = html_lib.unescape(m.group(1))
-        if "円" not in alt:
+        if "円" not in alt and not re.search(r"[¥￥]", alt):
             continue
         for it in parse_jonathan_alt(alt):
             pid = stable_id(page_slug, it["name"])

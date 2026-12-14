@@ -51,6 +51,40 @@ class TestDennysFairPage(unittest.TestCase):
         # フェア自身のリンク(/menu/half-parfait/oimo/ はメニューの前にある別ページ)は商品の識別キーにしない
         self.assertNotIn("half-parfait", "".join(i["pid"] for i in page["items"]))
 
+    def test_h2_price_form_2026_12(self):
+        """栗デザートのページ(2026-12-09〜): 名前が <h2>(<br>入り)、直後が <p class="price"> の形も商品として取る"""
+        html = S.dennys_fair_h2("栗デザート", [
+            ('栗の<br class="pc-none">モンブランサンデー', 1790, 1969, "/menu/dessert/chestnut-montblanc-sundae/"),
+            ('栗アイスと<br class="pc-none">あずきの白蜜ゼリー', 350, 385, "/menu/dessert/chestnut-icecream-sweet-bean-paste-jelly/"),
+            ("栗のパルフェ", 670, 737, "/menu/dessert/chestnut-parfait/"),
+        ])
+        page = P.parse_dennys_fair_page(html, "/menu/chestnut/")
+        self.assertEqual(page["title"], "栗デザート")
+        self.assertEqual([(i["name"], i["price"], i["price_excl_tax"], i["pid"]) for i in page["items"]], [
+            ("栗のモンブランサンデー", 1969, 1790, "dessert-chestnut-montblanc-sundae"),
+            ("栗アイスとあずきの白蜜ゼリー", 385, 350, "dessert-chestnut-icecream-sweet-bean-paste-jelly"),
+            ("栗のパルフェ", 737, 670, "dessert-chestnut-parfait"),
+        ])
+        self.assertEqual(page["items"][0]["link"], "/menu/dessert/chestnut-montblanc-sundae/")
+
+    def test_h2_form_ignores_unrelated_h2_and_does_not_duplicate_menutitle(self):
+        # 価格の付かない別用途の h2(直後が p.note・ul)は商品にしない
+        html = S.dennys_fair_h2("栗デザート", [("栗のパルフェ", 670, 737, "/menu/dessert/chestnut-parfait/")])
+        names = [i["name"] for i in P.parse_dennys_fair_page(html, "/menu/chestnut/")["items"]]
+        self.assertEqual(names, ["栗のパルフェ"])
+        # 従来の menuTitle 形式と h2 形式が同じページに混ざっても、同じ商品は1件・従来形式はそのまま取れる
+        mixed = (S.dennys_fair("混在", [("おいもプリン", 300, 330, "/menu/dessert/sweet-potato-pudding/")])
+                 .replace("</body>", S.dennys_fair_h2("x", [
+                     ("おいもプリン", 300, 330, "/menu/dessert/sweet-potato-pudding/"),
+                     ("栗のパルフェ", 670, 737, "/menu/dessert/chestnut-parfait/")], decoy=False)
+                     .split("</h1>")[1].replace("</body></html>", "") + "</body>"))
+        items = P.parse_dennys_fair_page(mixed, "/menu/oimo/")["items"]
+        self.assertEqual([i["pid"] for i in items], ["dessert-sweet-potato-pudding", "dessert-chestnut-parfait"])
+
+    def test_h2_form_without_price_is_not_an_item(self):
+        html = '<html><body><h1 class="label">F</h1><h2>見出し</h2><p class="price">お問い合わせください</p></body></html>'
+        self.assertEqual(P.parse_dennys_fair_page(html, "/menu/f/")["items"], [])
+
     def test_item_without_link_uses_fair_path_and_normalized_name(self):
         html = S.dennys_fair("飯田商店", [('麻婆牡蠣＆豆腐', 690, 759, None)])
         a = P.parse_dennys_fair_page(html, "/menu/collaboration17/")["items"][0]
@@ -174,6 +208,39 @@ class TestJonathanAlt(unittest.TestCase):
         long = "あ" * 90 + " 100円（税込110円）。"
         self.assertEqual(P.parse_jonathan_alt(long), [])
         self.assertEqual(P.parse_jonathan_alt("A 100円（税込110円）"), [])
+
+    def test_yen_notation_2026_12(self):
+        """2026-12-09 から価格が「¥1,799（税込¥1,979）」の形になった(円表記では取れず0件になっていた)"""
+        got = {i["name"]: (i["price"], i["price_excl_tax"]) for i in P.parse_jonathan_alt(S.JONATHAN_YEN_ALT)}
+        self.assertEqual(got["スプーンで食べる ビーフシチューのビストロ風ハンバーグ"], (1429, 1299))
+        self.assertEqual(got["スプーンで食べる シュクメルリ風ハンバーグ"], (1154, 1049))
+        self.assertEqual(got["国産黒毛和牛と豆富の柳川風膳"], (1759, 1599))
+        self.assertEqual(got["牛すじ煮込みうどん"], (1429, 1299))
+        self.assertEqual(got["ミニプリンパルフェ"], (439, 399))
+
+    def test_yen_notation_no_fragments_and_no_addon(self):
+        names = [i["name"] for i in P.parse_jonathan_alt(S.JONATHAN_YEN_ALT)]
+        for frag in ("アツアツ", "ハンバーグの中身", "国産にんにく", "ご一緒にどうぞ", "※", "旬の国産", "販売時間"):
+            self.assertFalse(any(frag in n for n in names), frag)
+        # 「＋」で始まる追加メニューは商品にしない
+        self.assertFalse(any(n.startswith(("＋", "+")) for n in names))
+        self.assertFalse(any("DRINK BAR" in n for n in names))
+        # 自分の価格を持つ「お得な特別セット」は、円表記時代の「X＋Y膳 1,699円」と同じく商品として取る
+        self.assertIn("お得な特別セット 国産黒毛和牛と豆富の柳川風膳 ＋おつまみカキフライ", names)
+
+    def test_yen_notation_extra_charge_prefix_is_skipped(self):
+        alt = "トッピング：ローストビーフ ＋¥180（税込¥198）、チーズ ¥100（税込¥110）。"
+        self.assertEqual([i["name"] for i in P.parse_jonathan_alt(alt)], ["チーズ"])
+
+    def test_both_notations_in_one_alt(self):
+        alt = "季節のパフェ 999円（税込1,099円）。冬のプリン ¥499（税込¥549）。"
+        self.assertEqual([(i["name"], i["price"]) for i in P.parse_jonathan_alt(alt)],
+                         [("季節のパフェ", 1099), ("冬のプリン", 549)])
+
+    def test_yen_page_items(self):
+        page = P.parse_jonathan_fair_page(S.jonathan_page("冬のほっとTable", [S.JONATHAN_YEN_ALT, S.JONATHAN_YEN_ALT]), "fair")
+        self.assertEqual(len(page["items"]), len({i["pid"] for i in page["items"]}))
+        self.assertGreaterEqual(len(page["items"]), 8)
 
     def test_no_price_is_empty(self):
         self.assertEqual(P.parse_jonathan_alt("秋のよくばりマルシェ。かぼちゃサラダ"), [])

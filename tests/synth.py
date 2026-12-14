@@ -31,6 +31,21 @@ def dennys_fair(title: str, items=(), sets=(), commented: str = "") -> str:
 </body></html>"""
 
 
+def dennys_fair_h2(title: str, items=(), decoy: bool = True) -> str:
+    """2026-12 の栗デザートのページ形式: <div class="txtInner"><h2>名前</h2><p class="price">価格</p></div>(menuTitle が無い)。
+    items: [(名前HTML, 税抜, 税込, 商品ページのパス)]。decoy=True なら、価格の付かない別用途の h2 と、
+    h2 の次が p.note の h2 を混ぜる(読まれないこと)"""
+    boxes = ""
+    for name, ex, inc, link in items:
+        boxes += (f'<div class="txtBox"><div class="txtboxInner"><div class="txtInner"><h2>{name}</h2>\n'
+                  f'<p class="price">{ex:,}円<span>（税込{inc:,}円）</span></p></div></div>'
+                  f'<p class="more"><a href="{link}">MORE</a></p></div>\n')
+    extra = ('<h2>ご注意</h2><p class="note">※一部店舗では販売いたしません</p>\n<h2>関連メニュー</h2><ul><li>x</li></ul>\n'
+             if decoy else "")
+    return f"""<html><body><h1 class="label">{title}</h1>
+{extra}{boxes}</body></html>"""
+
+
 def dennys_grand(title: str, items=()) -> str:
     """グランドページ: <h1 class="label"> + <h2 class="menu-title">名前<span class="menu-price">価格</span></h2>。
     items: [(名前HTML, 税抜, 税込, 詳細ページへの相対パス or None)]"""
@@ -77,6 +92,23 @@ JONATHAN_FAIR_ALT = (
     "Side Menu サイドメニュー。かぼちゃとキャロットラペのサラダ 349円（税込384円）。"
     "Sweets スイーツ 八天堂。八天堂とろけるカスタードくりーむのミニパルフェ（早生みかん） 499円（税込549円）。"
     "ドリンクバーセット 269円（税込296円）。"
+)
+
+
+# 公式の alt(2026-12-14)の一部。価格が「¥1,799（税込¥1,979）」の形に変わった。説明文の断片・追加メニュー・酒類が混ざる
+JONATHAN_YEN_ALT = (
+    "Jonathan's Winter Fair 冬のほっとTable。アツアツ！ふわっとジューシー。ちいさなカリフラワーのグリル。"
+    "お得な特別セット スプーンで食べる ビーフシチューのビストロ風ハンバーグ ＋冬のプレミアムセット ライスorパン・ちいさなカリフラワーのグリル・ドリンクバー ¥1,799（税込¥1,979）。"
+    "スプーンで食べる ビーフシチューのビストロ風ハンバーグ ¥1,299（税込¥1,429）。※写真は＋冬のプレミアムセットです。"
+    "ハンバーグの中身：トマト、皮付きポテト、チーズ、ソース。国産にんにく香る濃厚クリーム。"
+    "スプーンで食べる シュクメルリ風ハンバーグ ¥1,049（税込¥1,154）。"
+    "お得な特別セット 国産黒毛和牛と豆富の柳川風膳 ＋おつまみカキフライ ¥1,799（税込¥1,979）。"
+    "国産黒毛和牛と豆富の柳川風膳 ¥1,599（税込¥1,759）。※写真は＋おつまみカキフライです。"
+    "牛すじ煮込みうどん ¥1,299（税込¥1,429）。※温泉卵・ガーリックチップは別添えで提供いたします。"
+    "Beer ビール サントリー ザ・プレミアムモルツ 生ジョッキ ¥550（税込¥605）〜。"
+    "＋DRINK BAR 30種類以上のドリンク飲み放題！ ドリンクバーセット ¥399（税込¥439）〜、ランチドリンクバーセット ¥269（税込¥296）〜 販売時間 ※土・日・祝日を除く。"
+    "ご一緒にどうぞ！厳選旬菜 ちいさなカリフラワーのグリル ¥359（税込¥395） 旬の国産カリフラワーをオーブンで焼き上げた野菜です。"
+    "ミニプリンパルフェ ¥399（税込¥439）〜。"
 )
 
 
