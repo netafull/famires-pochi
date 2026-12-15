@@ -1,0 +1,37 @@
+{
+ "chain": "dennys",
+ "product_id": "fuyudeni-323c7fecfe",
+ "name": "冬デニセット",
+ "category": null,
+ "fair": "冬デニセット",
+ "price": 2178,
+ "price_excl_tax": 1980,
+ "price_max": null,
+ "price_note": "税込。税抜は公式サイトの表示",
+ "price_variants": null,
+ "launch_date": "2026-12-09",
+ "launch_date_source": "official_news",
+ "news_title": "「オムライス」や「ジャンバラヤ」などデニーズの大人気メニューから冬限定の「旨出汁鍋」も選べる！お得な「冬デニセット」2026年12月9日(水)～2027年1月12日(火)の期間限定販売",
+ "news_url": "https://www.dennys.jp/news/",
+ "news_date": "2026-11-26",
+ "listed_at": null,
+ "planned_end_text": "2027年1月12日まで",
+ "limited_kind": "フェア",
+ "stores_note": "一部の店舗(新宿西口店・赤坂駅前店・浅草雷門店など)では、価格や取り扱いが異なります",
+ "official_url": "https://www.dennys.jp/menu/fuyudeni/",
+ "first_seen_at": "2026-12-16T07:15:10+09:00",
+ "last_seen_at": "2026-12-16",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-12-16",
+   "price": 2178
+  }
+ ],
+ "launch_search_runs": 0,
+ "source_list": [
+  "www.dennys.jp/menu/fuyudeni/"
+ ]
+}
