@@ -138,13 +138,38 @@ class TestPeriodSupplements(unittest.TestCase):
         near = item(launch_date="2026-11-04")   # +7日: 当たる
         far = item(launch_date="2026-11-05")    # +8日: 当たらない
         before = item(launch_date="2026-10-21")  # -7日: 当たる
-        unknown = item()                         # launch_date なし: 当てない(誤適用防止)
+        unknown = item()                         # launch_date なし・記録開始日(11-23)が+26日: 当たらない
         self.assertEqual(G.apply_period_supplements([near, far, before, unknown], sps), 2)
         self.assertEqual(near["planned_end_text"], "2027年1月12日まで")
         self.assertEqual(near["planned_end_source"], "period_supplement")
         self.assertIsNone(far["planned_end_text"])
         self.assertEqual(before["planned_end_text"], "2027年1月12日まで")
         self.assertIsNone(unknown["planned_end_text"])
+
+    def test_without_launch_date_uses_recording_start(self):
+        # 2026-12-15から: launch_date が無い商品は記録上の開始日(初めて見つけた日)で比べる
+        # (ビッグボーイ・ジョナサンはフェア商品の開始日がほぼ取れないため)
+        sps = [self.sp(start_date="2026-12-08")]
+        seen_next_day = item(first_seen_at="2026-12-09T07:00:00+09:00")       # +1日: 当たる
+        seen_late = item(pid="late", first_seen_at="2026-12-16T07:00:00+09:00")  # +8日: 当たらない
+        self.assertEqual(G.apply_period_supplements([seen_next_day, seen_late], sps), 1)
+        self.assertEqual(seen_next_day["planned_end_text"], "2027年1月12日まで")
+        self.assertIsNone(seen_late["planned_end_text"])
+
+    def test_launch_date_wins_over_recording_start(self):
+        # launch_date があればそちらで比べる(記録開始日が近くても、公式の開始日が離れていれば当てない)
+        sps = [self.sp(start_date="2026-12-08")]
+        it = item(launch_date="2026-10-28", first_seen_at="2026-12-09T07:00:00+09:00")
+        self.assertEqual(G.apply_period_supplements([it], sps), 0)
+
+    def test_relaunched_item_uses_reappeared_date(self):
+        # 再登場した商品は、再登場を確認した日(今季の起点)で比べる。昨季の初回観測日では当てない
+        sps = [self.sp(start_date="2026-12-08")]
+        back = item(first_seen_at="2025-12-09T07:00:00+09:00",
+                    relaunches=[{"ended_observed_at": "2026-01-20", "reappeared_at": "2026-12-10"}])
+        old = item(pid="old", first_seen_at="2025-12-09T07:00:00+09:00")
+        self.assertEqual(G.apply_period_supplements([back, old], sps), 1)
+        self.assertIsNone(old["planned_end_text"])
 
     def test_matches_fair_or_name_nfkc_and_chain(self):
         sps = [self.sp(fair_contains="ＡＢＣフェア")]  # 全角で書いても半角の商品名に当たる

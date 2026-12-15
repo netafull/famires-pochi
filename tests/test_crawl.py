@@ -1,5 +1,6 @@
 """巡回(デニーズ・ジョナサン・ステーキのどん)と共通の仕組み(販売状況の追跡・歯止め・急減の検知・実行要約・連続日数・設定)のテスト。ネットワーク不使用。"""
 import json
+import re
 import unittest
 from unittest import mock
 
@@ -8,6 +9,8 @@ from helpers import DENNYS, SKY, JOYFULL, FakeSite, TempData, run_chain, Blocked
 import crawl
 import synth as S
 
+D_TOP = DENNYS + "/"
+D_FUYU = DENNYS + "/menu/fuyudeni/"
 D_MENU = DENNYS + "/menu/"
 D_NEWS = DENNYS + "/news/"
 D_OIMO = DENNYS + "/menu/oimo/"
@@ -183,9 +186,10 @@ NEWS = [("2026/10/14", "「蜜いものザ・サンデー」&初登場「蜜い�
         ("2026/10/1", "デニーズ×飯田商店 監修の新境地！ 10月14日（水）スタート", "リード")]
 
 
-def dennys_site(oimo=OIMO_ITEMS, collab=COLLAB_ITEMS, news=NEWS, fairs=None, regulars=None):
+def dennys_site(oimo=OIMO_ITEMS, collab=COLLAB_ITEMS, news=NEWS, fairs=None, regulars=None, slides=()):
     s = FakeSite()
     s.set(DENNYS + "/robots.txt", NotFoundError("404"))
+    s.set(D_TOP, S.dennys_top(slides))  # トップのスライド(2026-12-15から読む)。既定は空
     s.set(D_MENU, S.dennys_menu(fairs) if fairs else S.dennys_menu())
     s.set(D_OIMO, S.dennys_fair("蜜いもデザート", oimo))
     s.set(D_COLLAB, S.dennys_fair("飯田商店監修「味噌らぁ麺」", collab))
@@ -307,7 +311,7 @@ class TestDennysCrawl(unittest.TestCase):
             site = dennys_site()
             run_chain(crawl.crawl_dennys, site, "2026-11-23")
             self.assertEqual(site.count("dennys.jp"), len(site.calls))
-            self.assertLessEqual(len(site.calls), 18)  # robots + menu + fair 2 + 定番 13 + news 1
+            self.assertLessEqual(len(site.calls), 19)  # robots + menu + fair 2 + トップ 1 + 定番 13 + news 1
             self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["dennys"])
             # ページ名が変わっても /menu/ から辿り直す
             s2 = dennys_site(fairs=[("/menu/winter2027/", "冬のフェア")])
@@ -533,6 +537,96 @@ class TestDennysCrawl(unittest.TestCase):
         self.assertEqual(crawl.burst_threshold("jonathan", 50), 30)  # 一覧×0.6 のほうが大きいとき
         self.assertEqual(crawl.burst_threshold("jonathan", 3), 3)  # 最低3件
         self.assertEqual(crawl.burst_threshold("cocos", 10), 7)
+
+
+FUYU_NEWS = NEWS + [("2026/11/26", "お得な「冬デニセット」2026年12月9日(水)～2027年1月12日(火)の期間限定販売", "リード")]
+FUYU_SLIDE = [("/menu/fuyudeni/", "冬デニセット"), ("/menu/oimo/", "蜜いもデザート"), ("/menu/christmas/", "クリスマススイーツ")]
+
+
+def dennys_slide_site(slides=FUYU_SLIDE, **kw):
+    s = dennys_site(news=kw.pop("news", FUYU_NEWS), slides=slides, **kw)
+    s.set(D_FUYU, S.dennys_set_page("冬デニセット"))
+    s.set(DENNYS + "/menu/christmas/", S.dennys_title_price_page(
+        "Denny'sのクリスマススイーツ", [("クレームダンジュ～白い雪の口溶け", 800, 880)]))
+    return s
+
+
+class TestDennysSlide(unittest.TestCase):
+    """トップのメインスライドから辿るページ(2026-12-15から。冬デニセットが FAIR 欄に無かったため)。"""
+
+    def test_set_page_from_slide_is_recorded_with_launch_and_planned_end(self):
+        with TempData():
+            site = dennys_slide_site()
+            _, st = run_chain(crawl.crawl_dennys, site, "2026-12-16")
+            self.assertTrue(st["dennys"]["list_ok"])
+            fuyu = [p for p in crawl.load_chain_products("dennys") if p["name"] == "冬デニセット"]
+            self.assertEqual(len(fuyu), 1)
+            p = fuyu[0]
+            self.assertEqual((p["fair"], p["limited_kind"], p["price"], p["price_excl_tax"]),
+                             ("冬デニセット", "フェア", 2178, 1980))
+            self.assertEqual(p["official_url"], D_FUYU)
+            self.assertEqual(p["source_list"], ["www.dennys.jp/menu/fuyudeni/"])
+            # 公式ニュースの見出しの範囲から、開始日と終了予定
+            self.assertEqual((p["launch_date"], p["planned_end_text"]), ("2026-12-09", "2027年1月12日まで"))
+            # FAIR 欄にもあるページ(oimo)は2回取らない。読めない形式のページ(christmas)は飛ばす(記録なし・不完全にしない)
+            self.assertEqual(site.calls.count(D_OIMO), 1)
+            self.assertNotIn("クレームダンジュ", str(crawl.load_chain_products("dennys")))
+            self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["dennys"])
+
+    def test_slide_page_failure_with_recorded_items_stops_end_judgment(self):
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_slide_site(), "2026-12-16")
+            broken = dennys_slide_site()
+            broken.set(D_FUYU, RuntimeError("timeout"))
+            for d in ("2026-12-17", "2026-12-18"):
+                _, st = run_chain(crawl.crawl_dennys, broken, d)
+                self.assertFalse(st["dennys"]["list_ok"])
+            p = [x for x in crawl.load_chain_products("dennys") if x["name"] == "冬デニセット"][0]
+            self.assertEqual((p["status"], p["missed_runs"]), ("on_sale", 0))
+            # 0件の形に変わった回も同じ
+            changed = dennys_slide_site()
+            changed.set(D_FUYU, S.dennys_set_page("冬デニセット", price_alts=()))
+            _, st = run_chain(crawl.crawl_dennys, changed, "2026-12-19")
+            self.assertFalse(st["dennys"]["list_ok"])
+
+    def test_top_page_failure_with_slide_items_stops_end_judgment(self):
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_slide_site(), "2026-12-16")
+            broken = dennys_slide_site()
+            broken.set(D_TOP, RuntimeError("timeout"))
+            _, st = run_chain(crawl.crawl_dennys, broken, "2026-12-17")
+            self.assertFalse(st["dennys"]["list_ok"])
+            self.assertNotIn(D_FUYU, broken.calls)
+
+    def test_top_page_failure_without_slide_items_does_not_matter(self):
+        with TempData():
+            site = dennys_site()
+            site.set(D_TOP, RuntimeError("timeout"))
+            _, st = run_chain(crawl.crawl_dennys, site, "2026-11-23")
+            self.assertTrue(st["dennys"]["list_ok"])
+
+    def test_item_ends_when_its_page_leaves_the_slide(self):
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_slide_site(), "2026-12-16")
+            gone = dennys_slide_site(slides=[("/menu/christmas/", "クリスマススイーツ")])
+            for d in ("2026-12-17", "2026-12-18"):
+                _, st = run_chain(crawl.crawl_dennys, gone, d)
+                self.assertTrue(st["dennys"]["list_ok"])
+            p = [x for x in crawl.load_chain_products("dennys") if x["name"] == "冬デニセット"][0]
+            self.assertEqual((p["status"], p["ended_observed_at"]), ("ended", "2026-12-18"))
+
+    def test_slide_pages_leave_room_for_regular_pages_and_news(self):
+        # スライドのページが多くても、定番13ページとニュースの分は上限から先に取っておく
+        with TempData():
+            many = [(f"/menu/s{i}/", f"s{i}") for i in range(10)]
+            site = dennys_site(slides=many)
+            with mock.patch.dict(crawl.MAX_REQUESTS, {"dennys": 21}):
+                _, st = run_chain(crawl.crawl_dennys, site, "2026-11-23")
+            # robots + menu + fair 2 = 4、定番13 + news 1 = 14 を取っておくと残り3 → トップ 1 + スライド 2 = 21(上限ちょうど)
+            self.assertEqual(sum(1 for u in site.calls if re.search(r"/menu/s\d+/$", u)), 2)
+            self.assertEqual(len(site.calls), 21)
+            self.assertIn(D_NEWS, site.calls)
+            self.assertTrue(st["dennys"]["list_ok"])
 
 
 class TestJonathanCrawl(unittest.TestCase):

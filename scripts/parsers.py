@@ -98,14 +98,30 @@ def launch_dates_in_text(text: str | None, ref: datetime.date) -> list[tuple[int
     """見出し・本文の中の「M月D日（曜）より/から/発売/販売/登場/スタート」を [(位置, YYYY-MM-DD)] で返す。
     位置は NFKC 化した文字列の中の位置。年は ref の日付から補い、ref から半年以上ずれる年になる場合は前後の年に寄せる。
     「M月D日」の後ろ(20文字以内)に発売の語が続くものだけ採用する(「12月25日まで」「予約は11月1日まで」のような
-    終わりの日付を取り違えない)。"""
+    終わりの日付を取り違えない)。
+    範囲表記「M月D日～M月D日」(_RANGE_RE)の終わりの日付は発売日にしない。範囲の始まりの日付は、直後に加えて
+    範囲の終わりの後ろ(20文字以内)に発売の語があっても採用する(2026-12-15から。デニーズの
+    「2026年12月9日(水)～2027年1月12日(火)の期間限定販売」で、始まりの直後20文字に発売の語が届かず、
+    終わりの1月12日を発売日にしていたため)。"""
     t = unicodedata.normalize("NFKC", text or "")
+    range_end_at: set[int] = set()
+    range_tail_from: dict[int, int] = {}
+    for r in _RANGE_RE.finditer(t):
+        range_tail_from[r.start(2)] = r.end()
+        range_end_at.add(r.start(5))
     out = []
     for m in _DATE_RE.finditer(t):
+        if m.start() in range_end_at:
+            continue
         tail = t[m.end(): m.end() + 20]
         end_pos = re.search(r"まで", tail)
         word = _LAUNCH_WORD_RE.search(tail)
-        if not word or (end_pos and end_pos.start() < word.start()):
+        ok = bool(word) and not (end_pos and end_pos.start() < word.start())
+        if not ok and m.start() in range_tail_from:
+            # 範囲の後ろの「まで」は範囲の終わりのことなので、ここでは見ない
+            after = range_tail_from[m.start()]
+            ok = bool(_LAUNCH_WORD_RE.search(t[after: after + 20]))
+        if not ok:
             continue
         mo, d = int(m.group(1)), int(m.group(2))
         try:
@@ -304,6 +320,60 @@ def parse_dennys_fair_page(html: str, fair_path: str) -> dict:
         seen.add(pid)
         items.append({"pid": pid, "name": name, "price_excl_tax": pp[0], "price": pp[1], "link": link})
     return {"title": clean_text(t.group(1)), "items": items}
+
+
+DENNYS_TOP_PATH = "/"
+_DENNYS_SLIDE_RE = re.compile(
+    r'<div[^>]*\bid="slide"[^>]*>\s*<ul[^>]*class="[^"]*slideInner[^"]*"[^>]*>(.*?)</ul>', re.S)
+
+
+def parse_dennys_slide_links(html: str) -> list[dict]:
+    """トップページのメインスライド(div#slide の ul.slideInner)から、メニューのページ(/menu/<名前>/)への
+    リンク [{path, title}] を返す(2026-12-15から)。冬デニセット(/menu/fuyudeni/)のように、/menu/ の FAIR 欄に
+    載らず、トップのスライドからだけ辿れる期間限定のページがあるため。/campaign/ 等のメニュー以外のリンクと、
+    /menu/ 直下より深いパスは読まない。スライドが無い・0件なら空リスト(FAIR 欄が正本で、スライドは補助)。"""
+    m = _DENNYS_SLIDE_RE.search(_strip_comments(html))
+    if not m:
+        return []
+    out, seen = [], set()
+    for a in re.finditer(r'<a\s[^>]*href="(/menu/[A-Za-z0-9_\-]+/)"[^>]*>', m.group(1)):
+        path = a.group(1)
+        if path in seen:
+            continue
+        seen.add(path)
+        t = re.search(r'title="([^"]*)"', a.group(0))
+        out.append({"path": path, "title": clean_text(t.group(1)) if t else ""})
+    return out
+
+
+_PRICE_ONLY_RE = re.compile(r"^\s*[\d,]+\s*円\s*\(\s*税込\s*[\d,]+\s*円\s*\)\s*$")
+
+
+def parse_dennys_set_page(html: str, page_path: str) -> dict:
+    """セットを1つの価格で売るページ(2026-12 の冬デニセット /menu/fuyudeni/)から {title, items}。
+    商品ごとの価格が無く、セットの価格だけが画像の alt に「1,980円（税込2,178円）」と文字で入っている
+    (OCRではなく alt の文字列を読む。ジョナサンと同じ)。題名(h1.label。【】は外す)を商品名にして1品として返す。
+    価格だけの alt(「～」付きの「から」価格や、文の一部は対象外)がちょうど1種類のときだけ。0種類・2種類以上なら
+    items は空(どの価格か決められない)。題名が無ければ ValueError(構造変更の疑い)。
+    呼び出し側はトップのスライドから辿ったページで、フェアページの形式で1件も取れなかったときだけ使う。"""
+    h = _strip_comments(html)
+    t = re.search(r'<h1[^>]*class="[^"]*label[^"]*"[^>]*>(.*?)</h1>', h, re.S)
+    if not t:
+        raise ValueError("デニーズ: ページの題名(h1.label)が見つからない")
+    title = re.sub(r"^【(.+)】$", r"\1", clean_text(t.group(1))).strip()
+    prices = set()
+    for a in re.finditer(r'<img\s[^>]*alt="([^"]*)"', h):
+        alt = unicodedata.normalize("NFKC", clean_text(a.group(1)))
+        if _PRICE_ONLY_RE.match(alt):
+            pp = parse_price_pair(alt)
+            if pp:
+                prices.add(pp)
+    if not title or len(prices) != 1:
+        return {"title": title, "items": []}
+    ex, inc = prices.pop()
+    slug = page_path.strip("/").split("/")[-1]
+    return {"title": title, "items": [{"pid": stable_id(slug, title), "name": title,
+                                       "price_excl_tax": ex, "price": inc, "link": None}]}
 
 
 DENNYS_REGULAR_PAGES = [

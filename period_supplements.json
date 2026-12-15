@@ -1,5 +1,5 @@
 {
-  "_comment": "巡回で終了予定が取れない商品に、人が公式プレスリリース等で確認した終了予定を補う。生成時だけ適用(data/は書き換えない)。巡回で取れた planned_end_text があれば巡回値を優先。1件の形: chain(slug), fair_contains(fair か name に含まれる語・NFKC比較), start_date(YYYY-MM-DD・公式の開始日。商品の launch_date が前後7日以内のものだけに当てる), end_text(表示する文字列。例「2027年1月12日まで」「2027年2月上旬（予定）」), source_url(確認したプレスリリース等 http(s)), checked(確認日 YYYY-MM-DD), note(任意)",
+  "_comment": "巡回で終了予定が取れない商品に、人が公式プレスリリース等で確認した終了予定を補う。生成時だけ適用(data/は書き換えない)。巡回で取れた planned_end_text があれば巡回値を優先。1件の形: chain(slug), fair_contains(fair か name に含まれる語・NFKC比較), start_date(YYYY-MM-DD・公式の開始日。商品の launch_date(無ければ記録開始日)が前後7日以内のものだけに当てる), end_text(表示する文字列。例「2027年1月12日まで」「2027年2月上旬（予定）」), source_url(確認したプレスリリース等 http(s)), checked(確認日 YYYY-MM-DD), note(任意)",
   "supplements": [
     {
       "chain": "joyfull",
@@ -18,6 +18,78 @@
       "source_url": "https://prtimes.jp/main/html/rd/p/000000410.000023968.html",
       "checked": "2026-12-14",
       "note": "ジョイフル×ハイキュー!!コラボ全期間メニュー"
+    },
+    {
+      "chain": "bigboy",
+      "fair_contains": "殻付き大海老の香味グリル＆",
+      "start_date": "2026-12-08",
+      "end_text": "2027年1月中旬（予定）",
+      "source_url": "https://www.sankei.com/pressrelease/prtimes/DYN47XM2VNK45K7F72D2O7J5VY/",
+      "checked": "2026-12-15",
+      "note": "ビッグボーイ「殻付き大海老の香味グリルフェア」(12月8日開始・「1月中旬まで実施予定」)。リリースの商品概要の＆大俵ハンバーグ・＆手ごねハンバーグ・＆グリルチキンの3品。ヒレ・黒毛和牛サーロインと海老の組み合わせ(「…&殻付き大海老の香味グリル」)はリリースの商品概要に無い(同日開始の冬のごちそうステーキフェア側と推測)ので当てない。そのため「殻付き大海老」だけでは書かない"
+    },
+    {
+      "chain": "bigboy",
+      "fair_contains": "殻付き大海老のトリプルグリル",
+      "start_date": "2026-12-08",
+      "end_text": "2027年1月中旬（予定）",
+      "source_url": "https://www.sankei.com/pressrelease/prtimes/DYN47XM2VNK45K7F72D2O7J5VY/",
+      "checked": "2026-12-15",
+      "note": "同じフェアの「殻付き大海老のトリプルグリル（グリルチキン100g＆手ごねハンバーグ100g）」"
+    },
+    {
+      "chain": "bigboy",
+      "fair_contains": "単品 殻付き大海老の香味グリル",
+      "start_date": "2026-12-08",
+      "end_text": "2027年1月中旬（予定）",
+      "source_url": "https://www.sankei.com/pressrelease/prtimes/DYN47XM2VNK45K7F72D2O7J5VY/",
+      "checked": "2026-12-15",
+      "note": "同じフェアの「単品 殻付き大海老の香味グリル（2尾）」"
+    },
+    {
+      "chain": "jonathan",
+      "fair_contains": "ビーフシチューのビストロ風ハンバーグ",
+      "start_date": "2026-12-10",
+      "end_text": "2027年2月上旬（予定）",
+      "source_url": "https://prtimes.jp/main/html/rd/p/000000800.000017486.html",
+      "checked": "2026-12-15",
+      "note": "ジョナサン『冬のほっとTable』(対象期間 2026年12月10日〜2027年2月上旬（予定）)。リリースの対象メニューに載る品だけを書く(公式フェアページに同居するシュクメルリ風ハンバーグ・ミニプリンパルフェ・オレンジヨーグルトサンデーはリリースに無いので当てない)。単品とセットの2品"
+    },
+    {
+      "chain": "jonathan",
+      "fair_contains": "厳選旬菜 ちいさなカリフラワーのグリル",
+      "start_date": "2026-12-10",
+      "end_text": "2027年2月上旬（予定）",
+      "source_url": "https://prtimes.jp/main/html/rd/p/000000800.000017486.html",
+      "checked": "2026-12-15",
+      "note": "冬のほっとTable。「ちいさなカリフラワーのグリル」だけで書くと、セットの名前(…ライスorパン・ちいさなカリフラワーのグリル・ドリンクバー)に含まれるシュクメルリ風ハンバーグのセットにも当たるため、記録名の頭の「厳選旬菜」から書く"
+    },
+    {
+      "chain": "jonathan",
+      "fair_contains": "牛すじ煮込みうどん",
+      "start_date": "2026-12-10",
+      "end_text": "2027年2月上旬（予定）",
+      "source_url": "https://prtimes.jp/main/html/rd/p/000000800.000017486.html",
+      "checked": "2026-12-15",
+      "note": "冬のほっとTable。単品とキムチ・ごはんつきの2品"
+    },
+    {
+      "chain": "jonathan",
+      "fair_contains": "柳川風膳",
+      "start_date": "2026-12-10",
+      "end_text": "2027年2月上旬（予定）",
+      "source_url": "https://prtimes.jp/main/html/rd/p/000000800.000017486.html",
+      "checked": "2026-12-15",
+      "note": "冬のほっとTable。国産黒毛和牛と豆富の柳川風膳(単品とおつまみカキフライつき)の2品"
+    },
+    {
+      "chain": "dennys",
+      "fair_contains": "冬デニセット",
+      "start_date": "2026-12-09",
+      "end_text": "2027年1月12日まで",
+      "source_url": "https://www.dennys.jp/pdf/261126.pdf",
+      "checked": "2026-12-15",
+      "note": "デニーズ「冬デニセット」。期間はデニーズ公式ニュース一覧(dennys.jp/news/)の見出し「…お得な「冬デニセット」2026年12月9日(水)～2027年1月12日(火)の期間限定販売」で確認(source_url はその見出しのリンク先PDF。PDF自体は開いていない)。2026-12-15時点では商品が未記録で、巡回が拾うようになった後もニュースの範囲から巡回で終了予定が入る見込みなので、これは巡回で取れなかったときの予備"
     }
   ]
 }

@@ -298,7 +298,7 @@ def planned_end_display(text: str) -> str:
 # 巡回で取れた planned_end_text がある商品はそちらを優先する。
 
 PERIOD_SUPPLEMENTS_PATH = ROOT / "period_supplements.json"
-SUPPLEMENT_START_WINDOW_DAYS = 7  # 商品の launch_date と補足の start_date の許容差(誤適用防止)
+SUPPLEMENT_START_WINDOW_DAYS = 7  # 商品の開始日(launch_date、無ければ記録開始日)と補足の start_date の許容差(誤適用防止)
 _SUPPLEMENT_REQUIRED = ("chain", "fair_contains", "start_date", "end_text", "source_url", "checked")
 
 
@@ -338,17 +338,20 @@ def load_period_supplements(path=None) -> list[dict]:
 
 def apply_period_supplements(items: list[dict], supplements: list[dict] | None = None) -> int:
     """販売中・期間限定の商品のうち、チェーン一致・fair_contains が fair か name に含まれ(NFKC)、
-    launch_date が補足の start_date の前後7日以内のものに、補足の end_text を planned_end_text として入れる
-    (表示時の補完。保存データは書き換えない)。launch_date が無い商品・巡回で終了予定が取れた商品・
-    定番・終了済みには当てない。入れた件数を返す。"""
+    開始日が補足の start_date の前後7日以内のものに、補足の end_text を planned_end_text として入れる
+    (表示時の補完。保存データは書き換えない)。開始日は launch_date、無ければ記録上の開始日
+    (season_observed_start。初めて見つけた日、再登場した商品は再登場を確認した日)で比べる
+    (2026-12-15から。ビッグボーイ・ジョナサンのように開始日がほぼ取れないチェーンにも当てるため。
+    記録開始日は公式の開始日より後になるので、フェアの途中から記録した商品には当たらない＝誤適用の側には倒れない)。
+    巡回で終了予定が取れた商品・定番・終了済みには当てない。入れた件数を返す。"""
     if supplements is None:
         supplements = load_period_supplements()
     n = 0
     for item in items:
-        if is_ended(item) or is_regular(item) or item.get("planned_end_text") or not item.get("launch_date"):
+        if is_ended(item) or is_regular(item) or item.get("planned_end_text"):
             continue
         try:
-            launch = datetime.date.fromisoformat(item["launch_date"])
+            launch = datetime.date.fromisoformat(item.get("launch_date") or season_observed_start(item))
         except ValueError:
             continue
         hay = unicodedata.normalize("NFKC", f"{item.get('fair') or ''} {item.get('name') or ''}")
