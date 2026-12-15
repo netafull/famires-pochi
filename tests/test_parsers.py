@@ -114,6 +114,47 @@ class TestDennysFairPage(unittest.TestCase):
         self.assertNotIn("説明文", str(P.parse_dennys_fair_page(html, "/menu/x/")))
 
 
+class TestDennysSlideAndSetPage(unittest.TestCase):
+    def test_slide_links_only_menu_pages_in_main_slide(self):
+        html = S.dennys_top([("/menu/fuyudeni/", "冬デニセット"), ("/campaign/fukubukuro/", "福袋2027"),
+                             ("/menu/chestnut/", "栗デザート"), ("/menu/fuyudeni/", "冬デニセット"),
+                             ("/menu/dessert/x/", "深いパス")])
+        self.assertEqual(P.parse_dennys_slide_links(html),
+                         [{"path": "/menu/fuyudeni/", "title": "冬デニセット"},
+                          {"path": "/menu/chestnut/", "title": "栗デザート"}])
+        # スライドの外(冬ギフト)・コメントアウトは読まない。スライドが無ければ空
+        self.assertNotIn("/menu/winter/", str(P.parse_dennys_slide_links(html)))
+        self.assertNotIn("/menu/oldfair/", str(P.parse_dennys_slide_links(html)))
+        self.assertEqual(P.parse_dennys_slide_links("<html>変わった</html>"), [])
+
+    def test_set_page_is_one_item_with_the_alt_price(self):
+        html = S.dennys_set_page("冬デニセット", names=("国産豚とごぼうの旨出汁鍋", "海老ドリア"))
+        page = P.parse_dennys_set_page(html, "/menu/fuyudeni/")
+        self.assertEqual(page["title"], "冬デニセット")
+        self.assertEqual(len(page["items"]), 1)
+        it = page["items"][0]
+        self.assertEqual((it["name"], it["price_excl_tax"], it["price"], it["link"]), ("冬デニセット", 1980, 2178, None))
+        self.assertTrue(it["pid"].startswith("fuyudeni-"))
+        # PC・スマホで同じ価格の alt が2つあっても1種類
+        both = S.dennys_set_page("冬デニセット", price_alts=("1,980円（税込2,178円）", "1,980円（税込2,178円）"))
+        self.assertEqual(len(P.parse_dennys_set_page(both, "/menu/fuyudeni/")["items"]), 1)
+
+    def test_set_page_ambiguous_or_missing_price_is_empty(self):
+        two = S.dennys_set_page("X", price_alts=("1,980円（税込2,178円）", "2,180円（税込2,398円）"))
+        self.assertEqual(P.parse_dennys_set_page(two, "/menu/x/")["items"], [])
+        # 「～」付き(から価格)や本文の価格だけでは取らない
+        none = S.dennys_set_page("X", price_alts=())
+        self.assertEqual(P.parse_dennys_set_page(none, "/menu/x/")["items"], [])
+        with self.assertRaises(ValueError):
+            P.parse_dennys_set_page("<html>構造が変わった</html>", "/menu/x/")
+
+    def test_title_price_pages_are_not_read_yet(self):
+        # ロッシーニ・クリスマスの形(p.title + p.price)は、フェアページとしてもセットとしても読まない
+        html = S.dennys_title_price_page("Denny'sのクリスマススイーツ", [("クレームダンジュ～白い雪の口溶け", 800, 880)])
+        self.assertEqual(P.parse_dennys_fair_page(html, "/menu/christmas/")["items"], [])
+        self.assertEqual(P.parse_dennys_set_page(html, "/menu/christmas/")["items"], [])
+
+
 class TestDennysNews(unittest.TestCase):
     def test_entries(self):
         news = P.parse_dennys_news(S.dennys_news([
@@ -171,6 +212,22 @@ class TestDennysNews(unittest.TestCase):
         self.assertIsNone(f("※1月下旬に販売終了予定です。※2月上旬に販売終了予定です。", ref))
         # 同じ終了予定が2回書かれていれば1つとみなす
         self.assertEqual(f("※1月下旬に販売終了予定です。 ※1月下旬に販売終了予定です。", ref), "2027年1月下旬")
+
+    def test_range_start_is_launch_and_range_end_is_not(self):
+        # 2026-12-15: 冬デニセットの見出し。始まりの直後20文字に発売の語が届かず、終わりの1月12日を発売日にしていた
+        import datetime
+        ref = datetime.date(2026, 11, 26)
+        f = P.launch_dates_in_text
+        title = "お得な「冬デニセット」2026年12月9日(水)～2027年1月12日(火)の期間限定販売"
+        self.assertEqual([d for _, d in f(title, ref)], ["2026-12-09"])
+        self.assertEqual(P.launch_date_from_text(title, ref), "2026-12-09")
+        # 「から」「まで」でつないだ範囲も始まりだけ
+        self.assertEqual([d for _, d in f("12月9日から1月12日まで販売", ref)], ["2026-12-09"])
+        self.assertEqual([d for _, d in f("10月28日（水）～12月20日（日）期間限定で販売します", ref)], ["2026-10-28"])
+        # 範囲の後ろにも発売の語が無ければ、従来どおり拾わない(ロッシーニの見出し)
+        self.assertEqual(f("12月16日(水)～2027年1月12日(火)期間限定", ref), [])
+        # 範囲でない日付は従来どおり
+        self.assertEqual([d for _, d in f("予約は11月1日まで、12月1日より販売", ref)], ["2026-12-01"])
 
     def test_garbage_is_empty(self):
         self.assertEqual(P.parse_dennys_news("<html>変わった</html>"), [])

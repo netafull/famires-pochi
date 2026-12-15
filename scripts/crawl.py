@@ -728,6 +728,72 @@ DENNYS_BASE = parsers.DENNYS_BASE
 DENNYS_STORES_NOTE = "一部の店舗(新宿西口店・赤坂駅前店・浅草雷門店など)では、価格や取り扱いが異なります"
 
 
+def crawl_dennys_slide(getter, robots, st: dict, fair_paths: set[str],
+                       entries: dict[str, dict]) -> tuple[set[str] | None, set[str]]:
+    """デニーズのトップのメインスライドから、FAIR 欄に無いメニューのページを辿って entries に足す(2026-12-15から)。
+    返り値は (スライドに載っていたページ, 商品が取れたページ)。トップページが読めなければ前者は None。
+    ページ数は config の dennys_slide_max_pages まで(超えた分は読まない)。さらに、この後に読む定番ページ(13)と
+    ニュース(1)の分をリクエスト上限(max_requests_per_run)から先に取っておき、残りの範囲でだけ読む
+    (スライドのせいで定番ページ・ニュースが上限に当たらないように)。商品が取れないページは飛ばすだけで、
+    ここでは「不完全」にしない(記録済みの商品があるページかどうかは呼び出し側が見る)。ブロックは呼び出し側へ投げる。"""
+    listed: set[str] | None = None
+    read: set[str] = set()
+    limit = MAX_REQUESTS.get("dennys")
+    budget = None
+    if limit is not None:
+        reserve = len(parsers.DENNYS_REGULAR_PAGES) + 1
+        budget = int(limit) - st["list_requests"] - reserve
+        if budget < 1:
+            print("[warn] dennys: リクエスト上限の残りが無いので、トップのスライドは読まない", file=sys.stderr)
+            return None, read
+    try:
+        if not robots.allowed(DENNYS_BASE, parsers.DENNYS_TOP_PATH):
+            return None, read
+        top = getter("dennys", DENNYS_BASE + parsers.DENNYS_TOP_PATH)
+        st["list_requests"] += 1
+        links = [l for l in parsers.parse_dennys_slide_links(top) if l["path"] not in fair_paths]
+    except BlockedError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] dennys トップページ: {e}", file=sys.stderr)
+        return None, read
+    listed = {l["path"] for l in links}
+    max_pages = int(CONFIG.get("dennys_slide_max_pages", 4))
+    if budget is not None:
+        max_pages = max(0, min(max_pages, budget - 1))  # トップページの1回を引く
+    if len(links) > max_pages:
+        print(f"[warn] dennys スライドのページが{len(links)}件(上限{max_pages}件)。超えた分は読まない", file=sys.stderr)
+    for link in links[:max_pages]:
+        path = link["path"]
+        try:
+            if not robots.allowed(DENNYS_BASE, path):
+                continue
+            html = getter("dennys", DENNYS_BASE + path)
+            st["list_requests"] += 1
+            page = parsers.parse_dennys_fair_page(html, path)
+            if not page["items"]:
+                page = parsers.parse_dennys_set_page(html, path)
+        except BlockedError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            print(f"[warn] dennys スライドのページ {path}: {e}", file=sys.stderr)
+            continue
+        if not page["items"]:
+            print(f"[info] dennys スライドのページ {path}: 読める形式の商品・価格が無いので飛ばす", file=sys.stderr)
+            continue
+        read.add(path)
+        for it in page["items"]:
+            if it["pid"] in entries:
+                continue
+            entries[it["pid"]] = {
+                "pid": it["pid"], "name": it["name"], "price": it["price"], "price_max": None,
+                "price_excl_tax": it["price_excl_tax"], "fair": page["title"] or link["title"],
+                "fair_path": path,
+                "official_url": DENNYS_BASE + (it["link"] or path),
+            }
+    return listed, read
+
+
 def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -> None:
     """デニーズ: /menu/ のフェア欄 → 各フェアページ(毎回リンクをたどる。ページ名は固定でない)。
     フェアページから価格が1件も取れない回、フェア欄が無い・0件の回、どれかのフェアページが取れない回は
@@ -782,6 +848,11 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
                     "fair_path": path,
                     "official_url": DENNYS_BASE + (it["link"] or path),
                 }
+        # トップのメインスライド(2026-12-15から): FAIR 欄に載らない期間限定のページ(冬デニセット /menu/fuyudeni/ 等)を
+        # スライドから辿る。フェアページの形式で読み、取れなければセット1品の形式(価格が alt に1つ)で読む。
+        # どちらでも取れないページ(別の形式)は飛ばす。終了判定の扱いは下の「スライドのページの見張り」。
+        fair_paths = {f["path"] for f in fairs}
+        slide_listed, slide_read = crawl_dennys_slide(getter, robots, st, fair_paths, entries)
     except BlockedError as e:
         run.block("list", e)
         return
@@ -796,6 +867,25 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
     # フェア商品は定番側では扱わない(フェア名の書き換えと、フェアの終了判定の妨げを防ぐ)。
     # 定番どうしの重複はIDだけで除く(テイクアウトは店内と別IDで記録する)。
     saved = {p["product_id"]: p for p in load_chain_products(chain)}
+    # スライドのページの見張り: 記録済み・販売中のフェア商品の出典ページが FAIR 欄にも定番ページにも無い
+    # (=スライドから辿ったページ)のに、そのページがスライドに載ったまま読めなかった回(取得失敗・0件・上限超え)、
+    # またはトップページ自体が読めなかった回は、構造変更・一時的な失敗の疑いとして終了判定をしない。
+    # スライドから外れたページの商品は、FAIR 欄から外れたフェアと同じく、通常どおり見失い判定に進む。
+    regular_paths = {p for p, _ in parsers.DENNYS_REGULAR_PAGES}
+    unread: set[str] = set()
+    for p in saved.values():
+        if p.get("status") != "on_sale" or p.get("limited_kind") == "定番":
+            continue
+        for src in p.get("source_list") or []:
+            path = src[len("www.dennys.jp"):] if src.startswith("www.dennys.jp") else None
+            if not path or path in fair_paths or path in regular_paths or path in slide_read:
+                continue
+            if slide_listed is None or path in slide_listed:
+                unread.add(path)
+    for path in sorted(unread):
+        print(f"[warn] dennys スライドのページ {path}: 記録済みの商品があるのに読めなかった"
+              "(この回は終了判定をしない)", file=sys.stderr)
+        complete = False
     fair_names = {parsers.normalize_name(e["name"]) for e in entries.values()}
     new_fair = sum(1 for pid in entries if pid not in saved)
     regular_cap = max(0, int(CONFIG.get("dennys_regular_max_new_per_run", 20)) - new_fair)

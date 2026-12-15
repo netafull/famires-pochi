@@ -16,6 +16,42 @@ def dennys_menu(fairs=(("/menu/collaboration17/", "飯田商店監修「味噌�
 </article></body></html>"""
 
 
+def dennys_top(slides=()) -> str:
+    """トップページ(2026-12-15 の形): メインスライド div#slide の ul.slideInner と、スライドの外のバナー。
+    slides: [(パス, 題名)]。スライドの外(冬ギフト・キャンペーン)とコメントアウトされたスライドは読まれないこと。"""
+    lis = "".join(
+        f'<li data-thumb="/images/top/t.jpg"><a href="{p}" title="{t}"><img class="hide" src="/x.jpg" alt="{t}">'
+        f'<img src="/y.jpg" alt="{t}"><p class="more">MORE</p></a></li>\n' for p, t in slides)
+    return f"""<html><body><div id="container"><div id="topInner"><div class="main"><div id="slide">
+<ul class="slideInner">
+{lis}<!-- <li><a href="/menu/oldfair/" title="旧">旧</a></li> -->
+</ul></div></div><!--main END-->
+<ul class="bnr"><li><a href="/menu/winter/"><img alt="冬ギフト"></a></li>
+<li><a href="/campaign/fukubukuro/"><img alt="福袋2027"></a></li></ul>
+</div></div></body></html>"""
+
+
+def dennys_set_page(title: str, price_alts=("1,980円（税込2,178円）",), names=()) -> str:
+    """セットを1つの価格で売るページ(2026-12 の冬デニセット /menu/fuyudeni/ の形)。価格は画像の alt だけ。
+    選べる品目(names)は alt と本文に名前だけが並び、価格は無い。"""
+    alts = "".join(f'<p class="price"><img src="/images/menu/p.png" alt="{a}"></p>' for a in price_alts)
+    lis = "".join(f'<li><img src="/i.png" alt="{n}"><p>{n}</p></li>' for n in names)
+    return f"""<html><body><h1 class="label">【{title}】</h1>
+<div class="main"><h1><img src="/m.jpg" alt="選べる！{title}"></h1></div>
+<p class="note">※新宿西口店・赤坂駅前店では販売いたしません。</p>
+{alts}<p>※一部の店舗は1,800円（税込1,980円）～</p>
+<img src="/main.png" alt="メイン"><ul>{lis}</ul>
+<img src="/from.png" alt="1,480円（税込1,598円）～">
+</body></html>"""
+
+
+def dennys_title_price_page(title: str, items=()) -> str:
+    """ロッシーニ・クリスマスのページの形(p.title + p.price。2026-12-15時点で読まない形式)。"""
+    lis = "".join(f'<div class="info"><p class="title">{n}</p><p class="price">{ex:,}<span class="small">円（税込{inc:,}円）</span></p></div>'
+                  for n, ex, inc in items)
+    return f'<html><body><h1 class="label">{title}</h1>{lis}</body></html>'
+
+
 def dennys_fair(title: str, items=(), sets=(), commented: str = "") -> str:
     """items: [(名前HTML, 税抜, 税込, 商品ページのパス or None)]、sets: [(名前, 税抜, 税込)]。"""
     boxes = ""
