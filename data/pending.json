@@ -1,4 +1,10 @@
 {
+ "_health": {
+  "dennys": {
+   "days": 1,
+   "last_date": "2026-12-17"
+  }
+ },
  "bigboy": {},
  "cocos": {},
  "dennys": {},

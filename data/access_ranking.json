@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "famires",
-  "generated_at": "2026-12-16T07:19:27+09:00",
+  "generated_at": "2026-12-17T07:32:54+09:00",
   "period": {
-    "start": "2026-12-09",
-    "end": "2026-12-15"
+    "start": "2026-12-10",
+    "end": "2026-12-16"
   },
   "items": [
     {
@@ -13,23 +13,23 @@
     },
     {
       "rank": 2,
-      "path": "/items/jollypasta-lunch-l_chicken_tomato.html"
-    },
-    {
-      "rank": 3,
       "path": "/items/cocos-grand-pizza-sardine_marinade2603.html"
     },
     {
+      "rank": 3,
+      "path": "/items/jollypasta-lunch-l_chicken_tomato.html"
+    },
+    {
       "rank": 4,
-      "path": "/items/dennys-takeout-e96d3b4e5a.html"
+      "path": "/items/jollypasta-takeout-to_fishmash_pepe.html"
     },
     {
       "rank": 5,
-      "path": "/items/jollypasta-lunch-l_Friedchicken.html"
+      "path": "/items/dennys-hamburg-melty-cheese-hamburgcurry-doria.html"
     },
     {
       "rank": 6,
-      "path": "/items/jollypasta-takeout-to_fishmash_pepe.html"
+      "path": "/items/jollypasta-lunch-l_Friedchicken.html"
     },
     {
       "rank": 7,
@@ -41,11 +41,11 @@
     },
     {
       "rank": 9,
-      "path": "/items/dennys-hamburg-melty-cheese-hamburgcurry-doria.html"
+      "path": "/items/dennys-fuyudeni-323c7fecfe.html"
     },
     {
       "rank": 10,
-      "path": "/items/jollypasta-season-r_cheese_creammeet.html"
+      "path": "/items/jollypasta-dolce-d_dolce_cioccolata.html"
     },
     {
       "rank": 11,
@@ -53,11 +53,11 @@
     },
     {
       "rank": 12,
-      "path": "/items/cocos-cat273-caramel_montblanc2612.html"
+      "path": "/items/cocos-takeout-cocos_christmas2612.html"
     },
     {
       "rank": 13,
-      "path": "/items/cocos-takeout-cocos_christmas2612.html"
+      "path": "/items/dennys-pasta-melty-cheese-hamburgcurry-doria.html"
     },
     {
       "rank": 14,
@@ -69,23 +69,23 @@
     },
     {
       "rank": 16,
-      "path": "/items/jollypasta-dolce-d_dolce_cioccolata.html"
-    },
-    {
-      "rank": 17,
       "path": "/items/jollypasta-takeout-to_saku_poteto.html"
     },
     {
+      "rank": 17,
+      "path": "/items/jonathan-fair-9abfb153dd.html"
+    },
+    {
       "rank": 18,
-      "path": "/items/bigboy-grand-2fad28b7ca.html"
+      "path": "/items/jonathan-fair-f6a0c5364b.html"
     },
     {
       "rank": 19,
-      "path": "/items/bigboy-grand-ac9bb29049.html"
+      "path": "/items/bigboy-grand-2fad28b7ca.html"
     },
     {
       "rank": 20,
-      "path": "/items/bigboy-grand-d50499079b.html"
+      "path": "/items/bigboy-grand-ac9bb29049.html"
     }
   ]
 }
