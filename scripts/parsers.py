@@ -376,6 +376,38 @@ def parse_dennys_set_page(html: str, page_path: str) -> dict:
                                        "price_excl_tax": ex, "price": inc, "link": None}]}
 
 
+# 題名と価格が並ぶ形式(h4.title / p.title の直後に p.price)で読むページ。2026-12-17 にオーナー決定で
+# ロッシーニ(冬の人気メニュー)のページだけを読む。同じ形式のクリスマススイーツ等は対象外(読まない)。
+DENNYS_TITLE_PRICE_PATHS = ("/menu/seasonal-menu/",)
+_DENNYS_TITLE_PRICE_RE = re.compile(
+    r'<(h4|p) class="title[^"]*">((?:(?!</\1>).)*?)</\1>\s*<p class="price[^"]*">(.*?)</p>', re.S)
+
+
+def parse_dennys_title_price_page(html: str, page_path: str) -> dict:
+    """題名と価格が並ぶページ(2026-12 のロッシーニ /menu/seasonal-menu/)から {title, items}。
+    商品は <h4 class="title">名前</h4> または <p class="title">名前</p> の直後(空白だけを挟む)に
+    <p class="price">2,800<span>円（税込3,080円）</span></p> が続く組。価格の付かない p.title(食材の紹介)は読まない。
+    識別キーはページのスラッグ＋正規化した商品名(フェアページの②③と同じ付け方)。説明文・画像は読まない。
+    ページ名(h1.label)が無ければ ValueError(構造変更の疑い)。価格が取れた商品が0件なら items は空。"""
+    h = _strip_comments(html)
+    t = re.search(r'<h1[^>]*class="[^"]*label[^"]*"[^>]*>(.*?)</h1>', h, re.S)
+    if not t:
+        raise ValueError("デニーズ: ページの題名(h1.label)が見つからない")
+    slug = page_path.strip("/").split("/")[-1]
+    items, seen = [], set()
+    for m in _DENNYS_TITLE_PRICE_RE.finditer(h):
+        pp = parse_price_pair(m.group(3))
+        name = _dennys_name(m.group(2))
+        if not pp or not name:
+            continue
+        pid = stable_id(slug, name)
+        if pid in seen:
+            continue
+        seen.add(pid)
+        items.append({"pid": pid, "name": name, "price_excl_tax": pp[0], "price": pp[1], "link": None})
+    return {"title": clean_text(t.group(1)), "items": items}
+
+
 DENNYS_REGULAR_PAGES = [
     ("/menu/hamburg/", "ハンバーグ"),
     ("/menu/steak/", "ステーキ"),

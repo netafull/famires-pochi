@@ -631,20 +631,21 @@ class TestDennysSlide(unittest.TestCase):
                              ("on_sale", "2026-12-17", "冬デニセット"))
 
     def test_unread_format_page_in_fair_list_without_records_is_skipped(self):
-        # 2026-12-17: ロッシーニ(/menu/seasonal-menu/。p.title + p.price のまだ読まない形式)が FAIR 欄に載った。
+        # 2026-12-17: まだ読まない形式(p.title + p.price)のページが FAIR 欄に載った(当時はロッシーニ。ロッシーニは
+        # 同日のオーナー決定で読むようになったので、ここでは同じ形式で対象外のクリスマスのページで確かめる)。
         # 記録済みの商品が無いページなので飛ばすだけにし、一覧を不完全にしない(終了判定は続く)
-        rossini = DENNYS + "/menu/seasonal-menu/"
-        fairs = [("/menu/seasonal-menu/", "冬の人気メニュー「牛フィレ肉とグラフォアのロッシーニ風」"),
+        xmas = DENNYS + "/menu/christmas/"
+        fairs = [("/menu/christmas/", "クリスマススイーツ"),
                  ("/menu/collaboration17/", "飯田商店監修「味噌らぁ麺」"), ("/menu/oimo/", "蜜いもデザート")]
         with TempData():
             run_chain(crawl.crawl_dennys, dennys_site(), "2026-12-16")
             site = dennys_site(fairs=fairs, oimo=OIMO_ITEMS[1:])  # oimo の1品が消えた
-            site.set(rossini, S.dennys_title_price_page(
-                "冬の人気メニュー「牛フィレ肉とグラフォアのロッシーニ風」", [("牛フィレ肉とグラフォアのロッシーニ風", 2800, 3080)]))
+            site.set(xmas, S.dennys_title_price_page(
+                "Denny'sのクリスマススイーツ", [("クレームダンジュ～白い雪の口溶け", 800, 880)]))
             _, st = run_chain(crawl.crawl_dennys, site, "2026-12-17")
             self.assertTrue(st["dennys"]["list_ok"])
-            self.assertIn(rossini, site.calls)
-            self.assertNotIn("ロッシーニ", str(crawl.load_chain_products("dennys")))
+            self.assertIn(xmas, site.calls)
+            self.assertNotIn("クレームダンジュ", str(crawl.load_chain_products("dennys")))
             gone = helpers.prod("dennys", "dessert-" + OIMO_ITEMS[0][3].strip("/").split("/")[-1])
             self.assertEqual(gone["missed_runs"], 1)  # 終了判定(見失いの数え)は止まらない
 
@@ -660,6 +661,124 @@ class TestDennysSlide(unittest.TestCase):
             self.assertEqual(len(site.calls), 21)
             self.assertIn(D_NEWS, site.calls)
             self.assertTrue(st["dennys"]["list_ok"])
+
+
+D_ROSSINI = DENNYS + "/menu/seasonal-menu/"
+ROSSINI_FAIRS = [("/menu/seasonal-menu/", S.ROSSINI_TITLE),
+                 ("/menu/collaboration17/", "飯田商店監修「味噌らぁ麺」"), ("/menu/oimo/", "蜜いもデザート")]
+ROSSINI_NEWS = NEWS + [(
+    "2026/12/2",
+    "デニーズ、多くのお客様に愛され続ける冬の風物詩「牛フィレ肉とグラフォアのロッシーニ風」数量限定販売"
+    "〜アメリカンビーフが当たるキャンペーンも同時開催〜12月16日",
+    "株式会社デニーズジャパンが運営する「デニーズ」は、2026年12月16日(水）から2027年1月12日（火）までの期間限定で、"
+    "「牛フィレ肉とグラフォアのロッシーニ風」を冬の特別メニューとして販売します。")]
+WINE_REGULAR = {"/menu/alcohol/": ("アルコール", [("ハウスワイン 赤・白", 400, 440, None)])}
+WINE_ID = "alcohol-" + crawl.parsers.stable_id("alcohol", "ハウスワイン 赤・白").split("-", 1)[1]
+
+
+def rossini_site(fairs=ROSSINI_FAIRS, rossini_items=S.ROSSINI_ITEMS, **kw):
+    s = dennys_site(fairs=fairs, news=kw.pop("news", ROSSINI_NEWS), regulars=kw.pop("regulars", WINE_REGULAR), **kw)
+    s.set(D_ROSSINI, S.dennys_rossini_page(rossini_items))
+    return s
+
+
+class TestDennysRossini(unittest.TestCase):
+    """ロッシーニのページ(/menu/seasonal-menu/。2026-12-17 のオーナー決定で読む)。"""
+
+    def rossini(self):
+        return sorted((p for p in crawl.load_chain_products("dennys")
+                       if "www.dennys.jp/menu/seasonal-menu/" in (p.get("source_list") or [])),
+                      key=lambda p: -p["price"])
+
+    def test_four_items_recorded_and_house_wine_stays_regular(self):
+        with TempData():
+            # 前日までにハウスワインが定番(アルコール)として記録済み
+            run_chain(crawl.crawl_dennys, dennys_site(regulars=WINE_REGULAR), "2026-12-16")
+            self.assertEqual(helpers.prod("dennys", WINE_ID)["limited_kind"], "定番")
+            site = rossini_site()
+            _, st = run_chain(crawl.crawl_dennys, site, "2026-12-17")
+            self.assertTrue(st["dennys"]["list_ok"])
+            got = [(p["name"], p["price"], p["price_excl_tax"], p["fair"], p["limited_kind"], p["official_url"])
+                   for p in self.rossini()]
+            self.assertEqual(got, [
+                ("牛フィレ肉とグラフォアのロッシーニ風＆前菜盛り合わせ", 3916, 3560, S.ROSSINI_TITLE, "フェア", D_ROSSINI),
+                ("牛フィレ肉とグラフォアのロッシーニ風", 3080, 2800, S.ROSSINI_TITLE, "フェア", D_ROSSINI),
+                ("前菜盛り合わせ", 1078, 980, S.ROSSINI_TITLE, "フェア", D_ROSSINI),
+                ("ミニ石窯パン または ミニライス", 176, 160, S.ROSSINI_TITLE, "フェア", D_ROSSINI),
+            ])
+            # 開始日と終了予定(公式ニュースの「2026年12月16日(水）から2027年1月12日（火）まで」)
+            for p in self.rossini():
+                self.assertEqual((p["launch_date"], p["planned_end_text"]), ("2026-12-16", "2027年1月12日まで"), p["name"])
+            srcs = {p["name"]: p["launch_date_source"] for p in self.rossini()}
+            self.assertEqual(srcs["牛フィレ肉とグラフォアのロッシーニ風"], "official_news_body")
+            self.assertEqual(srcs["前菜盛り合わせ"], "official_news_fair")
+            # ハウスワインはフェアとして記録しない。定番は同じ1件のまま、この回も見えている
+            wines = [p for p in crawl.load_chain_products("dennys") if "ハウスワイン" in p["name"]]
+            self.assertEqual([p["product_id"] for p in wines], [WINE_ID])
+            self.assertEqual((wines[0]["last_seen_at"], wines[0]["missed_runs"]), ("2026-12-17", 0))
+
+    def test_house_wine_regular_never_ends_while_rossini_is_listed(self):
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_site(regulars=WINE_REGULAR), "2026-12-16")
+            for d in ("2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"):
+                _, st = run_chain(crawl.crawl_dennys, rossini_site(), d)
+                self.assertTrue(st["dennys"]["list_ok"])
+            w = helpers.prod("dennys", WINE_ID)
+            self.assertEqual((w["status"], w["missed_runs"], w["last_seen_at"], w["limited_kind"]),
+                             ("on_sale", 0, "2026-12-20", "定番"))
+            self.assertEqual(len(self.rossini()), 4)
+
+    def test_ended_regular_of_same_name_does_not_exclude(self):
+        # 定番のハウスワインが終了済みなら除外しない(フェアのページにだけ載っている商品として記録する)
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_site(regulars=WINE_REGULAR), "2026-12-14")
+            # 定番からワインが消えて終了(定番が0件の回は定番を守る仕組みがあるので、別の定番は残す)
+            beer = {"/menu/alcohol/": ("アルコール", [("生ビール", 500, 550, None)])}
+            for d in ("2026-12-15", "2026-12-16"):
+                run_chain(crawl.crawl_dennys, dennys_site(regulars=beer), d)
+            self.assertEqual(helpers.prod("dennys", WINE_ID)["status"], "ended")
+            run_chain(crawl.crawl_dennys, rossini_site(regulars=beer), "2026-12-17")
+            self.assertIn("ハウスワイン（赤・白）", [p["name"] for p in self.rossini()])
+
+    def test_rossini_items_end_when_page_leaves_fair_list(self):
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_site(regulars=WINE_REGULAR), "2026-12-16")
+            run_chain(crawl.crawl_dennys, rossini_site(), "2027-01-12")
+            for d in ("2027-01-13", "2027-01-14"):
+                _, st = run_chain(crawl.crawl_dennys, dennys_site(regulars=WINE_REGULAR), d)
+                self.assertTrue(st["dennys"]["list_ok"])
+            self.assertEqual({(p["status"], p["ended_observed_at"]) for p in self.rossini()}, {("ended", "2027-01-14")})
+            self.assertEqual(helpers.prod("dennys", WINE_ID)["status"], "on_sale")
+
+    def test_recorded_rossini_page_becoming_empty_stops_end_judgment(self):
+        with TempData():
+            run_chain(crawl.crawl_dennys, rossini_site(), "2026-12-17")
+            for d in ("2026-12-18", "2026-12-19"):
+                _, st = run_chain(crawl.crawl_dennys, rossini_site(rossini_items=[]), d)
+                self.assertFalse(st["dennys"]["list_ok"])
+            self.assertTrue(all(p["status"] == "on_sale" for p in self.rossini()))
+
+    def test_rossini_page_on_slide_is_read_too(self):
+        # FAIR 欄から外れてトップのスライドにだけ残っても、同じ形式で読み、同じIDで続ける
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_site(regulars=WINE_REGULAR), "2026-12-16")
+            run_chain(crawl.crawl_dennys, rossini_site(), "2026-12-17")
+            before = {p["product_id"] for p in self.rossini()}
+            self.assertEqual(len(before), 4)
+            site = rossini_site(fairs=ROSSINI_FAIRS[1:], slides=[("/menu/seasonal-menu/", "ロッシーニ")])
+            _, st = run_chain(crawl.crawl_dennys, site, "2026-12-18")
+            self.assertTrue(st["dennys"]["list_ok"])
+            self.assertEqual({p["product_id"] for p in self.rossini() if p["last_seen_at"] == "2026-12-18"}, before)
+
+    def test_same_format_pages_other_than_rossini_are_still_skipped(self):
+        with TempData():
+            site = rossini_site(slides=[("/menu/christmas/", "クリスマススイーツ")])
+            site.set(DENNYS + "/menu/christmas/", S.dennys_title_price_page(
+                "Denny'sのクリスマススイーツ", [("クレームダンジュ～白い雪の口溶け", 800, 880)]))
+            _, st = run_chain(crawl.crawl_dennys, site, "2026-12-17")
+            self.assertTrue(st["dennys"]["list_ok"])
+            self.assertNotIn("クレームダンジュ", str(crawl.load_chain_products("dennys")))
+            self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["dennys"])
 
 
 class TestJonathanCrawl(unittest.TestCase):
