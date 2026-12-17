@@ -820,6 +820,10 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
         if not fairs:
             print("[warn] dennys: フェアが0件(構造変更の疑い。この回は終了判定をしない)", file=sys.stderr)
             return
+        # 記録済み・販売中のフェア商品の出典ページ(0件のページを「構造変更の疑い」とするかの判断に使う)
+        recorded_paths = {src for p in load_chain_products(chain)
+                          if p.get("status") == "on_sale" and p.get("limited_kind") != "定番"
+                          for src in (p.get("source_list") or [])}
         for fair in fairs:
             path = fair["path"]
             if not robots.allowed(DENNYS_BASE, path):
@@ -829,6 +833,10 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
                 html = getter(chain, DENNYS_BASE + path)
                 st["list_requests"] += 1
                 page = parsers.parse_dennys_fair_page(html, path)
+                if not page["items"]:
+                    # 2026-12-17から: 冬デニセット(/menu/fuyudeni/)がトップのスライドから FAIR 欄に移った。
+                    # スライドと同じく、フェアページの形式で取れなければセット1品の形式(価格が alt に1つ)で読む
+                    page = parsers.parse_dennys_set_page(html, path)
             except BlockedError:
                 raise
             except Exception as e:  # noqa: BLE001  取得失敗・構造変更
@@ -836,8 +844,16 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
                 complete = False
                 continue
             if not page["items"]:
-                print(f"[warn] dennys フェア {path}: 価格が1件も取れない(構造変更の疑い)", file=sys.stderr)
-                complete = False
+                # 2026-12-17から: FAIR 欄にもスライドと同じく、まだ読まない形式のページ(ロッシーニ /menu/seasonal-menu/ の
+                # p.title/h4.title + p.price)が載るようになった。記録済み・販売中の商品があるページが0件なら構造変更の疑いとして
+                # 終了判定をしない(従来どおり)。記録済みの商品が無いページは、スライドと同じく飛ばすだけにする
+                # (読まない形式のページが FAIR 欄に載っている間、ずっと終了判定が止まるのを防ぐ)
+                if f"www.dennys.jp{path}" in recorded_paths:
+                    print(f"[warn] dennys フェア {path}: 価格が1件も取れない(構造変更の疑い)", file=sys.stderr)
+                    complete = False
+                else:
+                    print(f"[info] dennys フェア {path}: 読める形式の商品・価格が無く、記録済みの商品も無いので飛ばす",
+                          file=sys.stderr)
                 continue
             for it in page["items"]:
                 if it["pid"] in entries:

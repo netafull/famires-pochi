@@ -615,6 +615,39 @@ class TestDennysSlide(unittest.TestCase):
             p = [x for x in crawl.load_chain_products("dennys") if x["name"] == "冬デニセット"][0]
             self.assertEqual((p["status"], p["ended_observed_at"]), ("ended", "2026-12-18"))
 
+    def test_set_page_moved_into_fair_list_keeps_the_same_record(self):
+        # 2026-12-17: 冬デニセットがスライドから /menu/ の FAIR 欄に移った。FAIR 欄でもセット1品の形式で読み、同じIDで続ける
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_slide_site(), "2026-12-16")
+            before = [p for p in crawl.load_chain_products("dennys") if p["name"] == "冬デニセット"]
+            moved = dennys_slide_site(slides=(), fairs=[("/menu/collaboration17/", "飯田商店監修「味噌らぁ麺」"),
+                                                       ("/menu/oimo/", "蜜いもデザート"), ("/menu/fuyudeni/", "冬デニセット")])
+            _, st = run_chain(crawl.crawl_dennys, moved, "2026-12-17")
+            self.assertTrue(st["dennys"]["list_ok"])
+            after = [p for p in crawl.load_chain_products("dennys") if p["name"] == "冬デニセット"]
+            self.assertEqual(len(after), 1)
+            self.assertEqual(after[0]["product_id"], before[0]["product_id"])
+            self.assertEqual((after[0]["status"], after[0]["last_seen_at"], after[0]["fair"]),
+                             ("on_sale", "2026-12-17", "冬デニセット"))
+
+    def test_unread_format_page_in_fair_list_without_records_is_skipped(self):
+        # 2026-12-17: ロッシーニ(/menu/seasonal-menu/。p.title + p.price のまだ読まない形式)が FAIR 欄に載った。
+        # 記録済みの商品が無いページなので飛ばすだけにし、一覧を不完全にしない(終了判定は続く)
+        rossini = DENNYS + "/menu/seasonal-menu/"
+        fairs = [("/menu/seasonal-menu/", "冬の人気メニュー「牛フィレ肉とグラフォアのロッシーニ風」"),
+                 ("/menu/collaboration17/", "飯田商店監修「味噌らぁ麺」"), ("/menu/oimo/", "蜜いもデザート")]
+        with TempData():
+            run_chain(crawl.crawl_dennys, dennys_site(), "2026-12-16")
+            site = dennys_site(fairs=fairs, oimo=OIMO_ITEMS[1:])  # oimo の1品が消えた
+            site.set(rossini, S.dennys_title_price_page(
+                "冬の人気メニュー「牛フィレ肉とグラフォアのロッシーニ風」", [("牛フィレ肉とグラフォアのロッシーニ風", 2800, 3080)]))
+            _, st = run_chain(crawl.crawl_dennys, site, "2026-12-17")
+            self.assertTrue(st["dennys"]["list_ok"])
+            self.assertIn(rossini, site.calls)
+            self.assertNotIn("ロッシーニ", str(crawl.load_chain_products("dennys")))
+            gone = helpers.prod("dennys", "dessert-" + OIMO_ITEMS[0][3].strip("/").split("/")[-1])
+            self.assertEqual(gone["missed_runs"], 1)  # 終了判定(見失いの数え)は止まらない
+
     def test_slide_pages_leave_room_for_regular_pages_and_news(self):
         # スライドのページが多くても、定番13ページとニュースの分は上限から先に取っておく
         with TempData():
