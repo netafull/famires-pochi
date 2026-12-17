@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "famires",
-  "generated_at": "2026-12-17T07:32:54+09:00",
+  "generated_at": "2026-12-18T07:32:53+09:00",
   "period": {
-    "start": "2026-12-10",
-    "end": "2026-12-16"
+    "start": "2026-12-11",
+    "end": "2026-12-17"
   },
   "items": [
     {
@@ -13,31 +13,31 @@
     },
     {
       "rank": 2,
-      "path": "/items/cocos-grand-pizza-sardine_marinade2603.html"
-    },
-    {
-      "rank": 3,
       "path": "/items/jollypasta-lunch-l_chicken_tomato.html"
     },
     {
-      "rank": 4,
+      "rank": 3,
       "path": "/items/jollypasta-takeout-to_fishmash_pepe.html"
     },
     {
-      "rank": 5,
+      "rank": 4,
       "path": "/items/dennys-hamburg-melty-cheese-hamburgcurry-doria.html"
     },
     {
-      "rank": 6,
+      "rank": 5,
       "path": "/items/jollypasta-lunch-l_Friedchicken.html"
     },
     {
-      "rank": 7,
+      "rank": 6,
       "path": "/items/joyfull-119.html"
     },
     {
-      "rank": 8,
+      "rank": 7,
       "path": "/items/cocos-grand-hamburg-beefstew_foilpack2203.html"
+    },
+    {
+      "rank": 8,
+      "path": "/items/cocos-grand-pizza-sardine_marinade2603.html"
     },
     {
       "rank": 9,
@@ -45,19 +45,19 @@
     },
     {
       "rank": 10,
-      "path": "/items/jollypasta-dolce-d_dolce_cioccolata.html"
+      "path": "/items/dennys-pasta-melty-cheese-hamburgcurry-doria.html"
     },
     {
       "rank": 11,
-      "path": "/items/jollypasta-season-r_cheese_oysterbacon.html"
+      "path": "/items/jollypasta-dolce-d_dolce_cioccolata.html"
     },
     {
       "rank": 12,
-      "path": "/items/cocos-takeout-cocos_christmas2612.html"
+      "path": "/items/jollypasta-season-r_cheese_oysterbacon.html"
     },
     {
       "rank": 13,
-      "path": "/items/dennys-pasta-melty-cheese-hamburgcurry-doria.html"
+      "path": "/items/cocos-takeout-cocos_christmas2612.html"
     },
     {
       "rank": 14,
