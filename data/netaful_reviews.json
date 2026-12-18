@@ -250,6 +250,20 @@
     "title": "「デニーズ」29品目を値下げ"
    }
   ],
+  "jollypasta": [
+   {
+    "date": "2026-12-18T09:00:00",
+    "id": 219515,
+    "link": "https://netaful.jp/ranking/0219515.html",
+    "product_name": null,
+    "thumb": {
+     "height": 273,
+     "url": "https://netaful.jp/wp-content/uploads/2026/12/famires-ranking-20261210-16-485x273.jpg",
+     "width": 485
+    },
+    "title": "【ファミレス】よく見られた新商品ベスト10｜ジョリーパスタが5品ランクイン（12月10日〜16日）"
+   }
+  ],
   "jonathan": [
    {
     "date": "2022-02-03T08:30:00",
@@ -377,15 +391,7 @@
    }
   ]
  },
- "errors": [
-  "dennys tag=None page=1: JSON解析失敗 Expecting value [13741バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
-  "jonathan tag=None page=1: JSON解析失敗 Expecting value [13821バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
-  "cocos tag=None page=1: JSON解析失敗 Expecting value [13865バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
-  "bigboy tag=None page=1: JSON解析失敗 Expecting value [13770バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
-  "joyfull tag=None page=1: JSON解析失敗 Expecting value [13815バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
-  "steakdon tag=None page=1: JSON解析失敗 Expecting value [13820バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
-  "jollypasta tag=None page=1: JSON解析失敗 Expecting value [13806バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)"
- ],
- "fetched_at": "2026-12-18T07:32:53+09:00",
+ "errors": [],
+ "fetched_at": "2026-12-19T07:18:55+09:00",
  "matches": {}
 }
