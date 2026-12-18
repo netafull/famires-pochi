@@ -155,6 +155,41 @@ class TestDennysSlideAndSetPage(unittest.TestCase):
         self.assertEqual(P.parse_dennys_set_page(html, "/menu/christmas/")["items"], [])
 
 
+class TestDennysTitlePricePage(unittest.TestCase):
+    """ロッシーニのページ(/menu/seasonal-menu/。2026-12-17 にオーナー決定で読む)。"""
+
+    def test_rossini_page_five_items(self):
+        page = P.parse_dennys_title_price_page(S.dennys_rossini_page(), "/menu/seasonal-menu/")
+        self.assertEqual(page["title"], S.ROSSINI_TITLE)
+        got = [(it["name"], it["price_excl_tax"], it["price"], it["link"]) for it in page["items"]]
+        self.assertEqual(got, [
+            ("牛フィレ肉とグラフォアのロッシーニ風＆前菜盛り合わせ", 3560, 3916, None),
+            ("牛フィレ肉とグラフォアのロッシーニ風", 2800, 3080, None),
+            ("前菜盛り合わせ", 980, 1078, None),
+            ("ミニ石窯パン または ミニライス", 160, 176, None),
+            ("ハウスワイン（赤・白）", 400, 440, None),
+        ])
+        # 価格の付かない p.title(食材の紹介)・前菜の内訳は読まない。説明文も持たない
+        self.assertNotIn("アメリカ産牛フィレ肉", str(page))
+        self.assertNotIn("説明文", str(page))
+        self.assertEqual(page["items"][1]["pid"], P.stable_id("seasonal-menu", "牛フィレ肉とグラフォアのロッシーニ風"))
+        self.assertEqual(len({it["pid"] for it in page["items"]}), 5)
+
+    def test_other_formats_do_not_read_rossini_page(self):
+        # フェアページ・セット1品の形式では0件(呼び出し側がこの形式に進む前提)
+        html = S.dennys_rossini_page()
+        self.assertEqual(P.parse_dennys_fair_page(html, "/menu/seasonal-menu/")["items"], [])
+        self.assertEqual(P.parse_dennys_set_page(html, "/menu/seasonal-menu/")["items"], [])
+
+    def test_no_price_and_no_title(self):
+        self.assertEqual(P.parse_dennys_title_price_page(S.dennys_rossini_page(items=[]), "/menu/seasonal-menu/")["items"], [])
+        with self.assertRaises(ValueError):
+            P.parse_dennys_title_price_page("<html>構造が変わった</html>", "/menu/seasonal-menu/")
+
+    def test_only_rossini_path_is_listed(self):
+        self.assertEqual(P.DENNYS_TITLE_PRICE_PATHS, ("/menu/seasonal-menu/",))
+
+
 class TestDennysNews(unittest.TestCase):
     def test_entries(self):
         news = P.parse_dennys_news(S.dennys_news([

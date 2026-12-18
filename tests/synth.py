@@ -52,6 +52,34 @@ def dennys_title_price_page(title: str, items=()) -> str:
     return f'<html><body><h1 class="label">{title}</h1>{lis}</body></html>'
 
 
+ROSSINI_TITLE = "冬の人気メニュー「牛フィレ肉とグラフォアのロッシーニ風」"
+ROSSINI_ITEMS = [  # (名前HTML, 税抜, 税込)。1品目はセット欄の h4.title、残りは単品欄の p.title
+    ('牛フィレ肉とグラフォアの<br class="sp">ロッシーニ風＆前菜盛り合わせ', 3560, 3916),
+    ('牛フィレ肉とグラフォアの<br class="sp">ロッシーニ風', 2800, 3080),
+    ("前菜盛り合わせ", 980, 1078),
+    ('ミニ石窯パン <br class="sp">または ミニライス', 160, 176),
+    ('ハウスワイン<br class="sp">（赤・白）', 400, 440),
+]
+
+
+def dennys_rossini_page(items=ROSSINI_ITEMS) -> str:
+    """2026-12-17 のロッシーニのページ(/menu/seasonal-menu/)の形。セット欄は h4.title + p.price、単品欄は
+    p.title + p.price。価格の付かない p.title(食材の紹介)と、前菜の内訳(dl の dt/dd。価格なし)を混ぜる(読まれないこと)。"""
+    def price(ex, inc):
+        return f'<p class="price out slidein">{ex:,}<span class="small">円（税込{inc:,}円）</span></p>'
+    first, rest = (items[0], list(items[1:])) if items else (None, [])
+    set_box = (f'<dd class="info"><h4 class="title out slidein">{first[0]}</h4>\n{price(first[1], first[2])}\n'
+               '<dl class="appetizers"><dt>前菜</dt><dd>生ハム・フムス・海老と小柱のマリネ</dd></dl></dd>') if first else ""
+    detail = ('<ul class="detail"><li><div class="info"><p class="title">アメリカ産牛フィレ肉</p>'
+              '<p class="text">説明文</p></div></li></ul>')
+    lis = "".join(f'<li><div class="info"><p class="title">{n}</p>\n{price(ex, inc)}</div></li>' for n, ex, inc in rest)
+    return f"""<html><body><h1 class="label">{ROSSINI_TITLE}</h1>
+<p class="notice">※新宿西口店・赤坂駅前店は販売しておりません。</p>
+<section class="section set">{set_box}{detail}</section>
+<section class="section tanpin"><ul class="tanpinList">{lis}</ul></section>
+</body></html>"""
+
+
 def dennys_fair(title: str, items=(), sets=(), commented: str = "") -> str:
     """items: [(名前HTML, 税抜, 税込, 商品ページのパス or None)]、sets: [(名前, 税抜, 税込)]。"""
     boxes = ""

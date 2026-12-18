@@ -728,8 +728,37 @@ DENNYS_BASE = parsers.DENNYS_BASE
 DENNYS_STORES_NOTE = "一部の店舗(新宿西口店・赤坂駅前店・浅草雷門店など)では、価格や取り扱いが異なります"
 
 
+def dennys_regular_names() -> set[str]:
+    """記録済みで終了していない定番の商品名(正規化)。題名と価格の形式のページの同名除外に使う。"""
+    return {parsers.normalize_name(p.get("name")) for p in load_chain_products("dennys")
+            if p.get("limited_kind") == "定番" and p.get("status") != "ended" and (p.get("name") or "").strip()}
+
+
+def read_dennys_menu_page(html: str, path: str, regular_names: set[str]) -> dict:
+    """FAIR 欄・スライドから辿ったページを読む。フェアページの形式 → セット1品の形式 →
+    (DENNYS_TITLE_PRICE_PATHS のページだけ)題名と価格の形式、の順で、最初に商品が取れた形式を使う。
+    題名と価格の形式のページでは、記録済みの定番(終了していないもの)と同名の商品(ロッシーニのページの
+    ハウスワイン(赤・白)等)をフェアとして記録しない。セットのおすすめとして同じ定番が載っているだけで、
+    フェアとして記録すると定番側が「フェアと同名」として読まれなくなり、定番が誤って終了になるため。"""
+    page = parsers.parse_dennys_fair_page(html, path)
+    if not page["items"]:
+        page = parsers.parse_dennys_set_page(html, path)
+    if not page["items"] and path in parsers.DENNYS_TITLE_PRICE_PATHS:
+        page = parsers.parse_dennys_title_price_page(html, path)
+        kept = []
+        for it in page["items"]:
+            if parsers.normalize_name(it["name"]) in regular_names:
+                print(f"[info] dennys {path}: {it['name']} は記録済みの定番と同名なのでフェアとして記録しない",
+                      file=sys.stderr)
+                continue
+            kept.append(it)
+        page["items"] = kept
+    return page
+
+
 def crawl_dennys_slide(getter, robots, st: dict, fair_paths: set[str],
-                       entries: dict[str, dict]) -> tuple[set[str] | None, set[str]]:
+                       entries: dict[str, dict],
+                       regular_names: set[str] | None = None) -> tuple[set[str] | None, set[str]]:
     """デニーズのトップのメインスライドから、FAIR 欄に無いメニューのページを辿って entries に足す(2026-12-15から)。
     返り値は (スライドに載っていたページ, 商品が取れたページ)。トップページが読めなければ前者は None。
     ページ数は config の dennys_slide_max_pages まで(超えた分は読まない)。さらに、この後に読む定番ページ(13)と
@@ -770,9 +799,7 @@ def crawl_dennys_slide(getter, robots, st: dict, fair_paths: set[str],
                 continue
             html = getter("dennys", DENNYS_BASE + path)
             st["list_requests"] += 1
-            page = parsers.parse_dennys_fair_page(html, path)
-            if not page["items"]:
-                page = parsers.parse_dennys_set_page(html, path)
+            page = read_dennys_menu_page(html, path, regular_names or set())
         except BlockedError:
             raise
         except Exception as e:  # noqa: BLE001
@@ -824,6 +851,7 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
         recorded_paths = {src for p in load_chain_products(chain)
                           if p.get("status") == "on_sale" and p.get("limited_kind") != "定番"
                           for src in (p.get("source_list") or [])}
+        regular_names = dennys_regular_names()
         for fair in fairs:
             path = fair["path"]
             if not robots.allowed(DENNYS_BASE, path):
@@ -832,11 +860,10 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
             try:
                 html = getter(chain, DENNYS_BASE + path)
                 st["list_requests"] += 1
-                page = parsers.parse_dennys_fair_page(html, path)
-                if not page["items"]:
-                    # 2026-12-17から: 冬デニセット(/menu/fuyudeni/)がトップのスライドから FAIR 欄に移った。
-                    # スライドと同じく、フェアページの形式で取れなければセット1品の形式(価格が alt に1つ)で読む
-                    page = parsers.parse_dennys_set_page(html, path)
+                # 2026-12-17から: 冬デニセット(/menu/fuyudeni/)がトップのスライドから FAIR 欄に移った。
+                # スライドと同じく、フェアページの形式で取れなければセット1品の形式(価格が alt に1つ)で読む。
+                # ロッシーニ(/menu/seasonal-menu/)は題名と価格の形式で読む(定番と同名の商品は除く)
+                page = read_dennys_menu_page(html, path, regular_names)
             except BlockedError:
                 raise
             except Exception as e:  # noqa: BLE001  取得失敗・構造変更
@@ -868,7 +895,7 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
         # スライドから辿る。フェアページの形式で読み、取れなければセット1品の形式(価格が alt に1つ)で読む。
         # どちらでも取れないページ(別の形式)は飛ばす。終了判定の扱いは下の「スライドのページの見張り」。
         fair_paths = {f["path"] for f in fairs}
-        slide_listed, slide_read = crawl_dennys_slide(getter, robots, st, fair_paths, entries)
+        slide_listed, slide_read = crawl_dennys_slide(getter, robots, st, fair_paths, entries, regular_names)
     except BlockedError as e:
         run.block("list", e)
         return
@@ -1000,6 +1027,12 @@ def crawl_dennys(getter, pending: dict, stats: dict, today: str | None = None) -
             hit = find_launch(base, news.get(), launch_ref(p), all_names)
         if hit is None and p.get("fair"):
             hit = find_launch(p["fair"], news.get(), launch_ref(p), [])
+            if hit is None and e.get("fair_path") in parsers.DENNYS_TITLE_PRICE_PATHS:
+                # ロッシーニのページ(2026-12-17から)は題名が「冬の人気メニュー「牛フィレ肉とグラフォアのロッシーニ風」」で、
+                # ニュースには「」の中だけが出る。このページに限り「」の中でも照合する(セット・前菜・パン/ライスの開始日と終了予定)
+                q = re.search(r"「([^「」]+)」", p["fair"])
+                if q:
+                    hit = find_launch(q.group(1), news.get(), launch_ref(p), [])
             if hit:
                 hit["via"] = "fair"  # 商品名でなくフェア名での照合(本文由来と同じく「ずれることがある」扱い)
         if hit:
