@@ -67,35 +67,82 @@
    "url": "https://www.dennys.jp/",
    "menu_url": "https://www.dennys.jp/menu/",
    "allergy_url": "https://www.dennys.jp/safety/allergy/",
-   "allergy_label": "デニーズ公式 アレルギー情報"
+   "allergy_label": "デニーズ公式 アレルギー情報",
+   "morning": {
+    "hours_text": "開店〜11:00",
+    "note": "一部店舗では販売時間が異なり、モーニングメニューを販売していない店舗もあります。",
+    "source_url": "https://www.dennys.jp/menu/morning/",
+    "checked": "2026-12-21",
+    "source_paths": [
+     "www.dennys.jp/menu/morning/",
+     "www.dennys.jp/menu/goodmorning/"
+    ]
+   }
   },
   "jonathan": {
    "source": "ジョナサン公式サイト",
    "url": "https://www.skylark.co.jp/jonathan/",
    "menu_url": "https://www.skylark.co.jp/jonathan/menu/",
    "allergy_url": "https://allergy.skylark.co.jp/",
-   "allergy_label": "ジョナサン公式 アレルギー情報（すかいらーくグループ）"
+   "allergy_label": "ジョナサン公式 アレルギー情報（すかいらーくグループ）",
+   "morning": {
+    "guide_only": true,
+    "note": "モーニングメニューは公式の紙メニュー（デジタルブック。2026年12月10日改定）で公開されています。価格が画像のため、当サイトでは価格を掲載していません。",
+    "source_url": "https://www.skylark.co.jp/jonathan/paper_menu/index.html",
+    "book_url": "https://digital-book.skylark.co.jp/library/books/261210_js_menu_morning/book/index.html",
+    "book_toshin_url": "https://digital-book.skylark.co.jp/library/books/261210_js_menu_morning_toshin/book/index.html",
+    "checked": "2026-12-21"
+   }
   },
   "cocos": {
    "source": "ココス公式サイト",
    "url": "https://www.cocos-jpn.co.jp/",
    "menu_url": "https://www.cocos-jpn.co.jp/menu/fair/",
    "allergy_url": "https://www.cocos-jpn.co.jp/tabel/",
-   "allergy_label": "ココス公式 アレルギー検索 ターベル"
+   "allergy_label": "ココス公式 アレルギー検索 ターベル",
+   "morning": {
+    "title_suffix": "（朝食）",
+    "hours_text": "オープン〜AM10:30（ラストオーダー）",
+    "note": "プレミアムモーニングの実施店舗のみ。一部店舗はAM11:00ラストオーダー。朝食バイキング（実施店舗限定）は公式サイトに価格の記載がないため載せていません。",
+    "source_url": "https://www.cocos-jpn.co.jp/menu/morning/premium_morning/",
+    "checked": "2026-12-21",
+    "source_paths": [
+     "www.cocos-jpn.co.jp/menu/morning/premium_morning/"
+    ]
+   }
   },
   "bigboy": {
    "source": "ビッグボーイ公式サイト",
    "url": "https://www.bigboyjapan.co.jp/",
    "menu_url": "https://www.bigboyjapan.co.jp/menu/grand/",
    "allergy_url": "https://www.bigboyjapan.co.jp/allergen/menu/",
-   "allergy_label": "ビッグボーイ公式 アレルゲン情報"
+   "allergy_label": "ビッグボーイ公式 アレルゲン情報",
+   "morning": {
+    "hours_text": "朝10:00まで",
+    "note": "一部店舗のみで実施しています。",
+    "source_url": "https://www.bigboyjapan.co.jp/menu/morning",
+    "checked": "2026-12-21",
+    "source_paths": [
+     "www.bigboyjapan.co.jp/menu/morning"
+    ],
+    "group_prefix": "モーニング・"
+   }
   },
   "joyfull": {
    "source": "ジョイフル公式サイト",
    "url": "https://www.joyfull.co.jp/",
    "menu_url": "https://www.joyfull.co.jp/menu?category=19",
    "allergy_url": "https://www.joyfull.co.jp/disclosure",
-   "allergy_label": "ジョイフル公式 アレルゲン・栄養・原産地情報"
+   "allergy_label": "ジョイフル公式 アレルゲン・栄養・原産地情報",
+   "morning": {
+    "hours_text": "",
+    "note": "一部店舗では販売商品・販売価格が異なります。",
+    "source_url": "https://www.joyfull.co.jp/menu?category=15",
+    "checked": "2026-12-21",
+    "source_paths": [
+     "www.joyfull.co.jp/menu?category=15"
+    ]
+   }
 
   },
   "steakdon": {

@@ -965,9 +965,9 @@ class TestCocosCrawl(unittest.TestCase):
         with TempData():
             site = cocos_site()
             run_chain(crawl.crawl_cocos, site, "2026-11-23")
-            # robots.txt(403)・フェアページ・定番14ページ・ニュースの17リクエスト
+            # robots.txt(403)・フェアページ・定番15ページ(2026-12-21にプレミアムモーニングを追加)・ニュースの18リクエスト
             # + 開始日の照合に使った記事2本(終了予定の本文確認。404でも1回ずつ。2026-12-14から)
-            self.assertEqual(len(site.calls), 19)
+            self.assertEqual(len(site.calls), 20)
             self.assertEqual(site.count("/news/2026/menu/1"), 2)
             self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["cocos"])
 
@@ -1280,8 +1280,9 @@ class TestBigboyCrawl(unittest.TestCase):
         with TempData():
             site = bigboy_site()
             run_chain(crawl.crawl_bigboy, site, "2026-11-23")
-            # robots・グランドメニュー・フェア一覧・ニュース記事1本
-            self.assertEqual(len(site.calls), 4)
+            # robots・グランドメニュー・モーニング(2026-12-21から)・フェア一覧・ニュース記事1本
+            self.assertEqual(len(site.calls), 5)
+            self.assertEqual(site.count("/menu/morning"), 1)
             self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["bigboy"])
 
     def test_launch_date_from_news_by_product_name(self):
@@ -1466,6 +1467,100 @@ class TestBigboyRegularSectionVanish(unittest.TestCase):
             self.assertTrue(st["bigboy"]["list_ok"])
             pudding = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "定番プリン"][0]
             self.assertEqual(pudding["missed_runs"], 0)
+
+
+B_MORNING = BIGBOY + "/menu/morning"
+BB_MORNING_SECTIONS = [
+    ("グリル", [("手ごねハンバーグ", [("サラダバー・スープバー付", 830, 913), ("単品", 590, 649)])]),
+    ("単品", [("フライエッグ1個", [("", 100, 110)]), ("ハッシュドポテト", [("", 200, 220)])]),
+]
+
+
+def bigboy_morning_site(sections=BB_MORNING_SECTIONS, grand_regular=("手ごねハンバーグ", [("", 990, 1089)])):
+    s = bigboy_site()
+    s.set(B_MENU, S.bigboy_grand_menu(regular=grand_regular))
+    s.set(B_MORNING, S.bigboy_grand_menu(items=[], regular=None, extra_sections=sections)
+          .replace('<h3 class="tab_title">期間限定メニュー</h3>', "")
+          .replace('<h3 class="tab_title">大俵ハンバーグ</h3>', ""))
+    return s
+
+
+class TestBigboyMorning(unittest.TestCase):
+    """モーニング(/menu/morning)を定番として記録する(2026-12-21から)。"""
+
+    def test_morning_items_recorded_with_separate_ids_from_grand(self):
+        with TempData():
+            _, st = run_chain(crawl.crawl_bigboy, bigboy_morning_site(), "2026-12-21")
+            self.assertTrue(st["bigboy"]["list_ok"])
+            prods = crawl.load_chain_products("bigboy")
+            hamb = sorted((x for x in prods if x["name"] == "手ごねハンバーグ"), key=lambda x: x["product_id"])
+            # グランドメニューの同名商品と別の商品として記録される(接頭辞 grand- / morning-)
+            self.assertEqual([x["product_id"][:6] for x in hamb], ["grand-", "mornin"])
+            m = hamb[1]
+            self.assertEqual(m["fair"], "モーニング・グリル")
+            self.assertEqual(m["limited_kind"], "定番")
+            self.assertEqual(m["official_url"], B_MORNING)
+            self.assertEqual(m["source_list"], ["www.bigboyjapan.co.jp/menu/morning"])
+            self.assertEqual(m["price"], 913)
+            self.assertIsNone(m["launch_date"])
+            g = hamb[0]
+            self.assertEqual((g["fair"], g["source_list"]), ("大俵ハンバーグ", ["www.bigboyjapan.co.jp/menu/grand/"]))
+            self.assertEqual(len([x for x in prods if crawl._bigboy_is_morning(x)]), 3)
+
+    def test_morning_page_failure_protects_recorded_morning_only(self):
+        with TempData():
+            run_chain(crawl.crawl_bigboy, bigboy_morning_site(), "2026-12-21")
+            s = bigboy_morning_site()
+            s.set(B_MORNING, NotFoundError("HTTP 404"))
+            for d in ("2026-12-22", "2026-12-23", "2026-12-24"):
+                _, st = run_chain(crawl.crawl_bigboy, s, d)
+                self.assertTrue(st["bigboy"]["list_ok"])  # グランドメニュー側の判定は止めない
+            for x in crawl.load_chain_products("bigboy"):
+                if crawl._bigboy_is_morning(x):
+                    self.assertEqual((x["status"], x["missed_runs"]), ("on_sale", 0))
+
+    def test_morning_section_vanish_stops_end_judgment(self):
+        with TempData():
+            run_chain(crawl.crawl_bigboy, bigboy_morning_site(), "2026-12-21")
+            s = bigboy_morning_site(sections=BB_MORNING_SECTIONS[:1])
+            _, st = run_chain(crawl.crawl_bigboy, s, "2026-12-22")
+            self.assertFalse(st["bigboy"]["list_ok"])
+            egg = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "フライエッグ1個"][0]
+            self.assertEqual(egg["missed_runs"], 0)
+
+    def test_morning_item_vanishing_from_read_section_ends_normally(self):
+        with TempData():
+            run_chain(crawl.crawl_bigboy, bigboy_morning_site(), "2026-12-21")
+            sections = [BB_MORNING_SECTIONS[0], ("単品", [("フライエッグ1個", [("", 100, 110)])])]
+            s = bigboy_morning_site(sections=sections)
+            _, st = run_chain(crawl.crawl_bigboy, s, "2026-12-22")
+            self.assertTrue(st["bigboy"]["list_ok"])
+            run_chain(crawl.crawl_bigboy, s, "2026-12-23")
+            hp = [x for x in crawl.load_chain_products("bigboy") if x["name"] == "ハッシュドポテト"][0]
+            self.assertEqual(hp["status"], "ended")
+
+    def test_grand_section_check_ignores_morning_sections(self):
+        # モーニングの欄はグランドメニューの「欄が消えた」検知の対象にしない(毎回 list_ok=False にならない)
+        with TempData():
+            run_chain(crawl.crawl_bigboy, bigboy_morning_site(), "2026-12-21")
+            _, st = run_chain(crawl.crawl_bigboy, bigboy_morning_site(), "2026-12-22")
+            self.assertTrue(st["bigboy"]["list_ok"])
+
+
+class TestCocosPremiumMorning(unittest.TestCase):
+    def test_premium_morning_page_is_read_as_regular(self):
+        path = "/menu/morning/premium_morning/"
+        items = [("茜美人の目玉焼き朝定食", 650, 715, path + "fried_egg_Japanese_set_morning2503.html"),
+                 ("【サイドオーダー】追加ブルーベリーソース", 50, 55, path + "add_blueberry_sauce_morning2611.html")]
+        with TempData():
+            site = cocos_site(regulars={path: ("ココスのプレミアムモーニング", items)})
+            run_chain(crawl.crawl_cocos, site, "2026-12-21")
+            got = [x for x in crawl.load_chain_products("cocos") if x["product_id"].startswith("morning-")]
+            self.assertEqual([x["product_id"] for x in got],
+                             ["morning-premium_morning-fried_egg_Japanese_set_morning2503"])
+            self.assertEqual((got[0]["fair"], got[0]["limited_kind"], got[0]["price"]),
+                             ("ココスのプレミアムモーニング", "定番", 715))
+            self.assertEqual(got[0]["source_list"], ["www.cocos-jpn.co.jp" + path])
 
 
 class TestJoyfullCrawl(unittest.TestCase):
