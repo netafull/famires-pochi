@@ -487,6 +487,12 @@ h2, h1.pt { font-size: 18px; padding-left: 10px; border-left: 4px solid var(--ac
 .regular-menu { margin-top: 28px; }
 .regular-menu h2 { font-size: 17px; margin: 0 0 6px; }
 .regular-menu .lead { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+.morning table { width: 100%; max-width: 640px; border-collapse: collapse; margin: 4px 0 8px; font-size: 13px; }
+.morning table th, .morning table td, .morning-hub table th, .morning-hub table td { border-bottom: 1px solid var(--line);
+  text-align: left; vertical-align: top; padding: 6px 4px; }
+.morning table th { color: var(--muted); font-weight: 500; width: 6em; white-space: nowrap; }
+.morning-hub table th { width: 8em; }
+.morning-links, .morning-link { margin: 12px 0; font-size: 14px; }
 .regular-menu h3 { font-size: 15px; margin: 18px 0 8px; padding-left: 8px; border-left: 4px solid var(--line); }
 .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .item { display: block; background: var(--card); border: 1px solid var(--line);
@@ -952,6 +958,202 @@ def render_regular_section(chain: dict, items: list[dict]) -> str:
             + "\n".join(parts) + "\n</section>")
 
 
+# ---------------------------------------------------------------------------
+# モーニング(2026-12-21から): チェーン別 /chains/<slug>/morning/ と横断ハブ /morning/
+# どの商品がモーニングかは、config.json の chain_official.<slug>.morning.source_paths
+# (商品の source_list に入る出典パス)で決める。データの形は変えない。
+# 提供時間は商品ごとのデータが無いので、公式の記載をチェーン単位の固定値で持つ(hours_text。
+# 公式に記載が見当たらないチェーンは空にして「店舗により異なります」と出す)。
+# guide_only のチェーン(ジョナサン)は価格が画像だけなので単独ページを作らず、ハブに公式案内だけ置く。
+# ---------------------------------------------------------------------------
+
+MORNING_HUB_PATH = "morning/"
+MORNING_UNKNOWN_HOURS = "店舗により異なります（公式サイトの一覧に提供時間の記載が見当たりません）"
+
+
+def morning_conf(slug: str) -> dict:
+    return (CHAIN_OFFICIAL.get(slug) or {}).get("morning") or {}
+
+
+def is_morning(item: dict) -> bool:
+    paths = set(morning_conf(item["chain"]).get("source_paths") or [])
+    return bool(paths) and any(s in paths for s in (item.get("source_list") or []))
+
+
+def morning_items_of(slug: str, items: list[dict]) -> list[dict]:
+    return [it for it in items if it["chain"] == slug and is_morning(it)]
+
+
+def morning_chains() -> list[dict]:
+    """モーニングの設定があるチェーン(config の chains 順)。guide_only も含む。"""
+    return [c for c in CHAINS if morning_conf(c["slug"])]
+
+
+def morning_url(slug: str) -> str:
+    return f"/chains/{slug}/morning/"
+
+
+def morning_label(slug: str) -> str:
+    """見出し・タイトルに使う呼び方。「モーニング」が主で、title_suffix があれば併記する(ココスは「（朝食）」)。"""
+    return "モーニング" + (morning_conf(slug).get("title_suffix") or "")
+
+
+def morning_hours(slug: str) -> str:
+    return morning_conf(slug).get("hours_text") or MORNING_UNKNOWN_HOURS
+
+
+def morning_price_range(items: list[dict]) -> tuple[int, int] | None:
+    """販売中の商品の税込価格の最安〜最高(サイズ・セット別の内訳も含める)。"""
+    ps: list[int] = []
+    for it in items:
+        if is_ended(it) or it.get("price") is None:
+            continue
+        ps.append(int(it["price"]))
+        if it.get("price_max") is not None:
+            ps.append(int(it["price_max"]))
+        ps += [int(v["price"]) for v in (it.get("price_variants") or []) if v.get("price") is not None]
+    return (min(ps), max(ps)) if ps else None
+
+
+def fmt_range(r: tuple[int, int] | None) -> str:
+    if not r:
+        return ""
+    return f"{r[0]:,}円（税込）" if r[0] == r[1] else f"{r[0]:,}〜{r[1]:,}円（税込）"
+
+
+def morning_group_name(slug: str, item: dict) -> str:
+    """一覧の小見出し。公式の見出し(fair)から、チェーン側で付けた接頭辞(ビッグボーイの「モーニング・」)を外す。"""
+    name = item.get("fair") or "その他"
+    pre = morning_conf(slug).get("group_prefix") or ""
+    return name[len(pre):] if pre and name.startswith(pre) and len(name) > len(pre) else name
+
+
+def render_morning_info(slug: str, items: list[dict]) -> str:
+    conf = morning_conf(slug)
+    rows = [("提供時間", morning_hours(slug))]
+    if conf.get("note"):
+        rows.append(("注意", conf["note"]))
+    rng = fmt_range(morning_price_range(items))
+    if rng:
+        rows.append(("価格帯", rng))
+    src = safe_http_url(conf.get("source_url"))
+    if src:
+        checked = jp_date_jiten(conf.get("checked") or "")
+        label = f"{CHAIN_SOURCE.get(slug, CHAIN_NAME.get(slug, slug) + '公式サイト')}のモーニングのページ"
+        rows.append(("出典", link_html(label, src) + (f"（提供時間は{esc(checked)}に確認）" if checked else "")))
+    trs = "".join(
+        f"<tr><th>{esc(k)}</th><td>{v if k == '出典' else esc(v)}</td></tr>" for k, v in rows)
+    return f"<table class='facts morning-info'>{trs}</table>"
+
+
+def render_morning_page(chain: dict, items: list[dict]) -> str:
+    slug, name = chain["slug"], chain["name"]
+    site_url = CONFIG.get("site_url", "")
+    label = morning_label(slug)
+    url = site_url + morning_url(slug).lstrip("/")
+    chain_url = f"{site_url}chains/{slug}/"
+    crumbs = [("トップ", site_url), (name, chain_url), (label, url)]
+    on_sale = [it for it in items if not is_ended(it)]
+    ended = [it for it in items if is_ended(it)]
+    groups: dict[str, list[dict]] = {}
+    for it in on_sale:
+        groups.setdefault(morning_group_name(slug, it), []).append(it)
+    parts = []
+    for g in sorted(groups):
+        group = sorted(groups[g], key=lambda it: (int(it.get("price") or 0), nfkc(it.get("name")), str(it["product_id"])))
+        parts.append(f'<h3>{esc(g)}（{len(group)}品）</h3>\n<div class="grid">\n'
+                     + "\n".join(render_card(it) for it in group) + "\n</div>")
+    ended_html = ""
+    if ended:
+        ended.sort(key=lambda it: (it.get("ended_observed_at") or ""), reverse=True)
+        ended_html = (f'<h2>終了した{esc(label)}（{len(ended)}品）</h2>\n'
+                      f'<p class="lead">公式サイトのモーニングの一覧から消えたことを確認したメニューです。</p>\n'
+                      f'<div class="grid">\n' + "\n".join(render_card(it) for it in ended) + "\n</div>")
+    title = f"{name}の{label}メニューと価格一覧"
+    r = morning_price_range(items)
+    hours = morning_conf(slug).get("hours_text")
+    desc = (f"{name}の{label}メニュー{len(on_sale)}品の価格一覧"
+            + ((f"（税込{r[0]:,}〜{r[1]:,}円）" if r[0] != r[1] else f"（税込{r[0]:,}円）") if r else "") + "。"
+            + (f"提供時間は{hours}。" if hours else "提供時間は店舗により異なります。")
+            + "公式サイトを毎日確認して記録しています。")
+    body = f"""<h1 class="pt">{esc(name)}の{esc(label)}（{len(on_sale)}品）</h1>
+{breadcrumb_nav(crumbs)}
+<section class="regular-menu morning">
+{render_morning_info(slug, items)}
+<p class="lead">価格は公式サイトの一覧を毎日確認して記録しています。価格の変わった日は各メニューのページに残しています。店舗により価格や取り扱いが異なる場合があります。</p>
+{chr(10).join(parts) if parts else "<p class='empty'>販売中のモーニングの記録はまだありません。</p>"}
+</section>
+{ended_html}
+<p class="morning-links"><a href="/chains/{esc(slug)}/">{esc(name)}の期間限定メニュー・定番メニュー一覧 →</a><br>
+<a href="/{MORNING_HUB_PATH}">ほかのファミレスのモーニングを見る →</a></p>"""
+    return page_shell(title, desc, body, url, extra_head=breadcrumb_ld(crumbs), header_ad=True)
+
+
+def render_morning_hub(all_items: list[dict]) -> str:
+    site_url = CONFIG.get("site_url", "")
+    url = site_url + MORNING_HUB_PATH
+    crumbs = [("トップ", site_url), ("モーニング", url)]
+    rows, names = [], []
+    for c in morning_chains():
+        slug, conf = c["slug"], morning_conf(c["slug"])
+        names.append(c["name"])
+        if conf.get("guide_only"):
+            links = [link_html("公式のモーニングメニュー（デジタルブック）", conf.get("book_url"))]
+            if conf.get("book_toshin_url"):
+                links.append(link_html("都心店価格版", conf.get("book_toshin_url")))
+            if conf.get("source_url"):
+                links.append(link_html("メニューブック一覧", conf.get("source_url")))
+            rows.append(
+                f'<tr><th>{esc(c["name"])}</th><td>{esc(conf.get("note") or "")}<br>{" ・ ".join(links)}</td></tr>')
+            continue
+        its = morning_items_of(slug, all_items)
+        on = [it for it in its if not is_ended(it)]
+        label = morning_label(slug)
+        if its:
+            head = f'<a href="{morning_url(slug)}">{esc(c["name"])}の{esc(label)}（{len(on)}品）</a>'
+        else:
+            head = f'{esc(c["name"])}の{esc(label)}（記録の準備中）'
+        rng = fmt_range(morning_price_range(its))
+        detail = [f"提供時間：{esc(morning_hours(slug))}"]
+        if rng:
+            detail.append(f"価格帯：{esc(rng)}")
+        if conf.get("note"):
+            detail.append(esc(conf["note"]))
+        rows.append(f'<tr><th>{esc(c["name"])}</th><td>{head}<br><small>{"<br>".join(detail)}</small></td></tr>')
+    listed = "・".join(n for n in names)
+    title = "ファミレスのモーニングメニューと価格一覧"
+    desc = (f"{listed}のモーニングメニューをチェーン別にまとめました。提供時間・価格帯と、"
+            "公式サイトを毎日確認して記録したメニューごとの価格を掲載しています。")
+    body = f"""<h1 class="pt">ファミレスのモーニング</h1>
+{breadcrumb_nav(crumbs)}
+<div class="detail morning-hub">
+<p>チェーンごとのモーニングのメニューと価格の一覧です。提供時間は各社公式サイトの記載で、店舗により異なる場合があります。</p>
+<table class="morning-hub-table">{"".join(rows)}</table>
+</div>"""
+    return page_shell(title, desc, body, url, extra_head=breadcrumb_ld(crumbs), header_ad=True)
+
+
+def render_morning_chain_link(chain: dict, items: list[dict]) -> str:
+    """チェーン別ページの冒頭に置くモーニングへの導線。モーニングのページが無いチェーンは空。"""
+    slug = chain["slug"]
+    if morning_conf(slug).get("guide_only") or not items:
+        return ""
+    on = sum(1 for it in items if not is_ended(it))
+    hours = morning_conf(slug).get("hours_text")
+    extra = f"・提供時間 {hours}" if hours else ""
+    return (f'<p class="morning-link"><a href="{morning_url(slug)}">{esc(chain["name"])}の{esc(morning_label(slug))}'
+            f'（{on}品{esc(extra)}）を見る →</a></p>')
+
+
+def render_morning_item_link(item: dict) -> str:
+    """商品ページから、そのチェーンのモーニング一覧への導線。モーニングの商品だけ。"""
+    if not is_morning(item) or morning_conf(item["chain"]).get("guide_only"):
+        return ""
+    name = CHAIN_NAME.get(item["chain"], item["chain"])
+    return (f"<p class='note morning-link'><a href=\"{morning_url(item['chain'])}\">"
+            f"{esc(name)}の{esc(morning_label(item['chain']))}メニュー一覧（提供時間・価格）を見る →</a></p>")
+
+
 SEARCH_JS = """
 <script>
 (function () {
@@ -1026,17 +1228,20 @@ def render_grid_page(title: str, description: str, items: list[dict], canonical:
                       empty_text: str = "商品がありません。",
                       seo_title: str | None = None, extra_head: str = "",
                       crumbs: list[tuple[str, str]] | None = None,
-                      after_body: str = "") -> str:
+                      after_body: str = "", before_body: str = "") -> str:
+    # before_body: パンくずの直後に置く(チェーン別ページのモーニングへの導線)。空なら従来の出力と完全に一致する
     # crumbs: パンくずの trail（JSON-LD と同じもの）。渡すと見えるパンくずをタイトルの下に出す
     nav = breadcrumb_nav(crumbs) if crumbs else ""
     navline = (nav + "\n") if nav else ""   # パンくずが無いページでは空白行も出さない（従来の出力と完全一致させる）
     reviews_section = render_review_cards("ネタフルの最新レビュー", latest_reviews(review_chain, 5))
     if not items:
-        body = f"<h1 class='pt'>{esc(title)}</h1>{nav}<p class='empty'>{esc(empty_text)}</p>\n{after_body}\n{reviews_section}"
+        body = f"<h1 class='pt'>{esc(title)}</h1>{nav}{before_body}<p class='empty'>{esc(empty_text)}</p>\n{after_body}\n{reviews_section}"
         return page_shell(seo_title or title, description, body, canonical, extra_head=extra_head)
     filters = filter_bar(status_filter, default_status) if show_filters else ""
     on = sum(1 for it in items if not is_ended(it))
     count_text = f"{len(items)}件" if not status_filter else f"{len(items)}件・販売中{on}件"
+    if before_body:
+        navline += before_body + "\n"
     body = f"""<h1 class="pt">{esc(title)} ({count_text})</h1>
 {navline}{filters}
 {render_grouped(items)}
@@ -1158,10 +1363,12 @@ placeholder="メニュー名で検索（例: さつまいも、ハンバーグ�
     ranking_html = render_ranking_top()
     ranking_block = (ranking_html + "\n") if ranking_html else ""   # 無いときは出力を従来と完全に一致させる
 
+    morning_link = ('<p class="morning-link"><a href="/morning/">ファミレスのモーニング（提供時間・価格）を見る →</a></p>\n'
+                    if morning_chains() else "")
     body = f"""<div class="chainlist">
 {chain_links}
 </div>
-<h2>メニュー名で検索</h2>
+{morning_link}<h2>メニュー名で検索</h2>
 {search_html}
 {SEARCH_JS}
 {ranking_block}{render_review_cards("ネタフルの最新レビュー", latest_reviews(None, 6))}
@@ -1237,7 +1444,9 @@ def render_chains_top() -> str:
     links = "\n".join(f'<a href="/chains/{c["slug"]}/">{esc(c["name"])}</a>' for c in CHAINS)
     site_url = CONFIG.get("site_url", "")
     crumbs = [("トップ", site_url), ("チェーン一覧", site_url + "chains/")]
-    body = f'<h1 class="pt">チェーン一覧</h1>{breadcrumb_nav(crumbs)}<div class="chainlist">{links}</div>'
+    morning = ('<p class="morning-link"><a href="/morning/">ファミレスのモーニング（提供時間・価格）を見る →</a></p>'
+               if morning_chains() else "")
+    body = f'<h1 class="pt">チェーン一覧</h1>{breadcrumb_nav(crumbs)}<div class="chainlist">{links}</div>{morning}'
     return page_shell("チェーン一覧", f"{CHAIN_LIST_TEXT}の{len(CHAINS)}チェーンについて、期間限定メニューと定番メニューを商品名・価格とともにチェーン別に記録しています。", body,
                        site_url + "chains/", extra_head=breadcrumb_ld(crumbs))
 
@@ -1647,7 +1856,7 @@ def render_item_page(item: dict, items: list[dict] | None = None) -> str:
 {render_price_variants(item)}
 {render_facts(item)}
 {render_sources(item)}
-{render_allergy_note(item)}
+{render_morning_item_link(item)}{render_allergy_note(item)}
 {history_html}
 {mid_ad}
 {reviews_html}
@@ -1685,7 +1894,7 @@ def generate_robots() -> str:
     return "\n".join(lines)
 
 
-def generate_sitemap(items: list[dict], months: list[str]) -> str:
+def generate_sitemap(items: list[dict], months: list[str], morning_slugs: list[str] | None = None) -> str:
     """lastmod は、そのページに載る商品のデータが実際に変わった日の最大値(毎日の生成日にはしない)。
     日付が取れないページは lastmod を付けない。"""
     site_url = CONFIG.get("site_url", "")
@@ -1699,6 +1908,12 @@ def generate_sitemap(items: list[dict], months: list[str]) -> str:
         urls.append((site_url + "ranking/", ""))
     for c in CHAINS:
         urls.append((f"{site_url}chains/{c['slug']}/", max_lastmod([it for it in items if it["chain"] == c["slug"]])))
+    if morning_slugs is not None:
+        mitems = [it for it in items if is_morning(it)]
+        urls.append((site_url + MORNING_HUB_PATH, max_lastmod(mitems)))
+        for slug in morning_slugs:
+            urls.append((site_url + morning_url(slug).lstrip("/"),
+                         max_lastmod([it for it in mitems if it["chain"] == slug])))
     for m in months:
         urls.append((f"{site_url}archive/{m}/", max_lastmod([it for it in ended if start_month(it) == m])))
     for it in items:
@@ -1776,8 +1991,24 @@ def main() -> int:
             extra_head=breadcrumb_ld([("トップ", CONFIG.get("site_url", "")), (c["name"], chain_url)]),
             crumbs=[("トップ", CONFIG.get("site_url", "")), (c["name"], chain_url)],
             after_body=render_regular_section(c, chain_regulars),
+            before_body=render_morning_chain_link(c, morning_items_of(c["slug"], all_items)),
         )
         (cdir / "index.html").write_text(page, encoding="utf-8")
+
+    # モーニング: 記録が1品以上あるチェーンだけページを作る(0品・guide_only のチェーンは作らず、前回の分は消す)
+    morning_slugs = []
+    for c in CHAINS:
+        mdir = DOCS / "chains" / c["slug"] / "morning"
+        m_items = morning_items_of(c["slug"], all_items)
+        if m_items and not morning_conf(c["slug"]).get("guide_only"):
+            mdir.mkdir(parents=True, exist_ok=True)
+            (mdir / "index.html").write_text(render_morning_page(c, m_items), encoding="utf-8")
+            morning_slugs.append(c["slug"])
+        elif mdir.is_dir():
+            shutil.rmtree(mdir)
+    if morning_chains():
+        (DOCS / "morning").mkdir(parents=True, exist_ok=True)
+        (DOCS / "morning" / "index.html").write_text(render_morning_hub(all_items), encoding="utf-8")
 
     (DOCS / "items").mkdir(parents=True, exist_ok=True)
     for it in all_items:
@@ -1793,7 +2024,7 @@ def main() -> int:
 
     atomic_write_text(DOCS / "search-index.json",
                       json.dumps(build_search_index(all_items), ensure_ascii=False))
-    (DOCS / "sitemap.xml").write_text(generate_sitemap(all_items, months), encoding="utf-8")
+    (DOCS / "sitemap.xml").write_text(generate_sitemap(all_items, months, morning_slugs if morning_chains() else None), encoding="utf-8")
     (DOCS / "robots.txt").write_text(generate_robots(), encoding="utf-8")
     (DOCS / "CNAME").write_text(
         CONFIG.get("site_url", "").replace("https://", "").strip("/") + "\n", encoding="utf-8"
@@ -1802,6 +2033,7 @@ def main() -> int:
 
     print(
         f"generated: index.html, {len(months)} archive months, {len(CHAINS)} chain pages, "
+        f"{len(morning_slugs)} morning pages, "
         f"{len(all_items)} item pages, sitemap.xml, search-index.json"
         + (f" / removed {stale_items} stale item pages" if stale_items else "")
         + (f" / removed {stale_months} stale archive dirs" if stale_months else "")

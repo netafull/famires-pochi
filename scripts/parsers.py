@@ -654,8 +654,10 @@ COCOS_REGULAR_PAGES = [
     ("/menu/grand/dessert/", "デザート"),
     ("/menu/grand/drink/", "ドリンク"),
     ("/menu/lunch/", "ランチメニュー"),
-    # /menu/morning/ は下位ページへのリンクだけで価格が無く、下位ページ(朝食バイキング等)も
-    # この形式ではないため対象外(2026-11-30確認)
+    # /menu/morning/ 自体は下位ページへのリンクだけで価格が無い。下位ページのうちプレミアムモーニングは
+    # この形式(type_menu_list)なので読む(2026-12-21確認・追加)。朝食バイキング(morning_viking.html)は
+    # 価格の記載が無い(店舗により異なる)ため対象外。
+    ("/menu/morning/premium_morning/", "プレミアムモーニング"),
     ("/menu/kids/", "キッズ"),
     ("/menu/takeout/", "テイクアウト"),
     ("/menu/dinner_course/", "ディナーコース"),
@@ -749,13 +751,15 @@ def _bigboy_sections(html: str) -> list[tuple[str, str]]:
     return out
 
 
-def _bigboy_section_items(body: str) -> list[dict]:
+def _bigboy_section_items(body: str, id_prefix: str = "grand") -> list[dict]:
     """1つの欄のHTMLから商品 [{pid, name, price, price_max, price_excl_tax, price_variants}]。
     商品は欄の中の <li class="box"> で、名前は <h4 class="name"> の <span class="main">
     (付け合わせの注記 <span class="sub"> は名前に含めない)。価格は <p class="price"> で、
     サイズ別に複数ある商品は price=先頭サイズの税込・price_max=最大の税込・price_variants に
     [{label, price}] の内訳を入れる(サイズが1つなら price_max は None、price_variants は空)。
-    識別キーは、商品ごとのページが無いので「grand」＋正規化した商品名のハッシュ。"""
+    識別キーは、商品ごとのページが無いので id_prefix(グランドメニューは「grand」、モーニングは「morning」)
+    ＋正規化した商品名のハッシュ。モーニングにもグランドメニューと同名の商品(手ごねハンバーグ等)があるので、
+    接頭辞を分けて衝突を避ける。"""
     items, seen = [], set()
     for chunk in re.split(r'<li[^>]*class="[^"]*box[^"]*"[^>]*>', body)[1:]:
         nm = re.search(r'<h4[^>]*class="[^"]*name[^"]*"[^>]*>(.*?)</h4>', chunk, re.S)
@@ -775,7 +779,7 @@ def _bigboy_section_items(body: str) -> list[dict]:
                              "price_excl_tax": pp[0], "price": pp[1]})
         if not variants:
             continue
-        pid = stable_id("grand", name)
+        pid = stable_id(id_prefix, name)
         if pid in seen:
             continue
         seen.add(pid)
@@ -815,6 +819,29 @@ def parse_bigboy_regular_sections(html: str) -> list[dict]:
         items = _bigboy_section_items(body)
         if items:
             out.append({"title": title, "items": items})
+    return out
+
+
+BIGBOY_MORNING_PATH = "/menu/morning"
+BIGBOY_MORNING_FAIR_PREFIX = "モーニング・"
+
+
+def parse_bigboy_morning_sections(html: str) -> list[dict]:
+    """モーニングメニュー(/menu/morning)の欄を [{title, items}] で返す(2026-12-21から)。
+    ページの形式はグランドメニューと同じ(<h3 class="tab_title"> の欄＋<li class="box">)。
+    title は「モーニング・<欄の名前>」(グランドメニューの同名の欄「単品」「ドリンクバー」等と区別するため)、
+    識別キーの接頭辞は「morning」。欄が1つも無ければ ValueError(構造変更の疑い)。
+    商品が1件も取れない欄は含めない。"""
+    secs = _bigboy_sections(html)
+    if not secs:
+        raise ValueError("ビッグボーイ: モーニングメニューに欄(tab_title)が見つからない")
+    out = []
+    for title, body in secs:
+        if title in BIGBOY_REGULAR_EXCLUDE_SECTIONS:
+            continue
+        items = _bigboy_section_items(body, "morning")
+        if items:
+            out.append({"title": BIGBOY_MORNING_FAIR_PREFIX + title, "items": items})
     return out
 
 

@@ -1182,6 +1182,34 @@ BIGBOY_BASE = parsers.BIGBOY_BASE
 BIGBOY_STORES_NOTE = "一部店舗では販売内容や価格が異なります"
 
 
+def _bigboy_is_morning(p: dict) -> bool:
+    """記録済みの商品がビッグボーイのモーニング(/menu/morning 由来)か。"""
+    return (p.get("fair") or "").startswith(parsers.BIGBOY_MORNING_FAIR_PREFIX) or any(
+        s.endswith(parsers.BIGBOY_MORNING_PATH) for s in (p.get("source_list") or []))
+
+
+def _bigboy_read_morning(getter, robots, st) -> list[dict] | None:
+    """モーニングメニューの欄 [{title, items}]。robots で不可・取得失敗・欄が0件なら None
+    (呼び出し側が記録済みのモーニングを守る)。ブロックは BlockedError のまま上へ投げて止める。"""
+    try:
+        if not robots.allowed(BIGBOY_BASE, parsers.BIGBOY_MORNING_PATH):
+            print("[warn] bigboy モーニング: robots.txtでDisallow", file=sys.stderr)
+            return None
+        html = getter("bigboy", BIGBOY_BASE + parsers.BIGBOY_MORNING_PATH)
+        st["list_requests"] += 1
+        secs = parsers.parse_bigboy_morning_sections(html)
+    except BlockedError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] bigboy モーニング: {e}(この回は記録済みのモーニングの終了判定をしない)", file=sys.stderr)
+        return None
+    if not secs:
+        print("[warn] bigboy モーニング: 商品が1件も取れない(この回は記録済みのモーニングの終了判定をしない)",
+              file=sys.stderr)
+        return None
+    return secs
+
+
 def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -> None:
     """ビッグボーイ: グランドメニュー(/menu/grand/)の「期間限定メニュー」欄から商品名・価格(¥表記)を取る。
     商品ごとのページは無いので、出典はグランドメニューのページ自体。フェアごとの区別は公式メニューに
@@ -1239,10 +1267,12 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
             # 記録済み・販売中の定番の所属する欄(fair)が今回1つも読めず、その商品が他の欄・フェア欄にも
             # 出ていないなら、構造変更の疑いとして終了判定をしない(デニーズ・ココスのページ単位の検知と同じ扱い)。
             # 欄の名前だけが変わって商品は残っている場合は、商品が今回読めているので対象にならない
+            # モーニングの欄(fair が「モーニング・」で始まる)は別ページなので、下のモーニングの検知に任せる
             read_titles = {sec["title"] for sec in regular_sections}
             read_pids = {it["pid"] for it in regular_items} | set(entries)
             gone = sorted({p.get("fair") or "" for p in on_sale_regulars(chain)
-                           if p.get("fair") not in read_titles and p["product_id"] not in read_pids})
+                           if p.get("fair") not in read_titles and p["product_id"] not in read_pids
+                           and not _bigboy_is_morning(p)})
             if gone:
                 print(f"[warn] bigboy: 記録済みの定番がある欄が読めない({'・'.join(gone)})(構造変更の疑い。"
                       "この回は終了判定をしない)", file=sys.stderr)
@@ -1250,18 +1280,38 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
         # 上限は「その回の新規フェア件数」を引いた分にする。新規フェアと新規の定番の合計が
         # 歯止めの下限(15)を超えると、初日に新しいフェアが出ただけで歯止めがかかり、
         # 翌日以降も新規フェアが残り続けて毎日かかり続けるため(モルのレビュー指摘、2026-11-29)
+        # モーニング(2026-12-21から): /menu/morning を1リクエスト読み、グランドメニューの定番と同じ扱いで記録する
+        # (limited_kind="定番"・fair="モーニング・<欄の名前>"・識別キーの接頭辞 morning)。
+        # ページが読めない・欄が0件の回は、記録済みのモーニングを終了判定の対象から外して守る
+        # (グランドメニューのフェア・定番の判定は止めない)。
+        morning_sections = _bigboy_read_morning(getter, robots, st)
+        if morning_sections is None:
+            present_extra |= {p["product_id"] for p in load_chain_products(chain)
+                              if p.get("limited_kind") == "定番" and _bigboy_is_morning(p)}
+            morning_sections = []
+        else:
+            m_titles = {sec["title"] for sec in morning_sections}
+            m_pids = {it["pid"] for sec in morning_sections for it in sec["items"]}
+            m_gone = sorted({p.get("fair") or "" for p in on_sale_regulars(chain)
+                             if _bigboy_is_morning(p) and p.get("fair") not in m_titles
+                             and p["product_id"] not in m_pids})
+            if m_gone:
+                print(f"[warn] bigboy: 記録済みのモーニングがある欄が読めない({'・'.join(m_gone)})(構造変更の疑い。"
+                      "この回は終了判定をしない)", file=sys.stderr)
+                complete = False
         new_fair = sum(1 for e in entries.values() if load_product(chain, e["pid"]) is None)
         regular_cap = max(0, int(CONFIG.get("bigboy_regular_max_new_per_run", 15)) - new_fair)
         new_regular = 0
-        for sec in regular_sections:
+        for sec, path in ([(x, parsers.BIGBOY_MENU_PATH) for x in regular_sections]
+                          + [(x, parsers.BIGBOY_MORNING_PATH) for x in morning_sections]):
             for it in sec["items"]:
                 if it["pid"] in entries:
                     continue
                 entry = {
                     "pid": it["pid"], "name": it["name"], "price": it["price"], "price_max": it["price_max"],
                     "price_excl_tax": it["price_excl_tax"], "price_variants": it["price_variants"],
-                    "fair": sec["title"], "official_url": BIGBOY_BASE + parsers.BIGBOY_MENU_PATH,
-                    "regular": True,
+                    "fair": sec["title"], "official_url": BIGBOY_BASE + path,
+                    "regular": True, "source_path": path,
                 }
                 if load_product(chain, it["pid"]) is None:
                     # 初回導入の歯止め: 新規の定番は1回の巡回で上限までだけ記録し、残りは翌日以降に回す
@@ -1313,7 +1363,7 @@ def crawl_bigboy(getter, pending: dict, stats: dict, today: str | None = None) -
         set_initial_price(p, e["price"], e["price_max"], today)
         p["official_url"] = e["official_url"]
         p["stores_note"] = BIGBOY_STORES_NOTE
-        p["source_list"] = ["www.bigboyjapan.co.jp" + parsers.BIGBOY_MENU_PATH]
+        p["source_list"] = ["www.bigboyjapan.co.jp" + (e.get("source_path") or parsers.BIGBOY_MENU_PATH)]
         return p
 
     def refresh(p, e):

@@ -462,6 +462,126 @@ class TestSiteFiles(unittest.TestCase):
             self.assertIn("grand-reg", (base / "docs" / "sitemap.xml").read_text(encoding="utf-8"))
 
 
+def morning_item(chain, pid, name, price, src, fair="朝食", **kw):
+    return item(chain=chain, pid=pid, name=name, price=price, limited_kind="定番", fair=fair,
+                source_list=[src], **kw)
+
+
+class TestMorningPages(unittest.TestCase):
+    """モーニングのページ(2026-12-21から)。判定は config の source_paths と商品の source_list。"""
+
+    def setUp(self):
+        self.d1 = morning_item("dennys", "morning-salmon-breakfast", "焼き鮭朝食", 682,
+                               "www.dennys.jp/menu/morning/", fair="デニーズの和朝食")
+        self.d2 = morning_item("dennys", "goodmorning-toast", "トースト", 253,
+                               "www.dennys.jp/menu/goodmorning/", fair="人気の焼きたてトースト")
+        self.d_end = morning_item("dennys", "morning-old", "終わった朝食", 600, "www.dennys.jp/menu/morning/",
+                                  status="ended", ended_observed_at="2026-12-20")
+        self.other = item()  # フェア商品(モーニングではない)
+        self.bb = morning_item("bigboy", "morning-abc", "手ごねハンバーグ", 913, "www.bigboyjapan.co.jp/menu/morning",
+                               fair="モーニング・グリル",
+                               price_variants=[{"label": "サラダバー・スープバー付", "price": 913},
+                                               {"label": "単品", "price": 649}])
+        self.all = [self.d1, self.d2, self.d_end, self.other, self.bb]
+
+    def test_is_morning_uses_source_paths(self):
+        self.assertTrue(G.is_morning(self.d1))
+        self.assertTrue(G.is_morning(self.d2))
+        self.assertFalse(G.is_morning(self.other))
+        self.assertTrue(G.is_morning(self.bb))
+        # グランドメニューのビッグボーイはモーニングではない
+        self.assertFalse(G.is_morning(morning_item("bigboy", "grand-x", "x", 1, "www.bigboyjapan.co.jp/menu/grand/")))
+        # ジョナサンは guide_only で判定キーを持たない
+        self.assertFalse(G.is_morning(morning_item("jonathan", "x", "x", 1, "www.skylark.co.jp/jonathan/menu/")))
+
+    def test_chain_morning_page(self):
+        c = [x for x in G.CHAINS if x["slug"] == "dennys"][0]
+        h = G.render_morning_page(c, G.morning_items_of("dennys", self.all))
+        self.assertIn("<title>デニーズのモーニングメニューと価格一覧｜ファミレスポチ</title>", h)
+        self.assertIn("デニーズのモーニング（2品）", h)
+        self.assertIn("開店〜11:00", h)
+        self.assertIn("253〜682円（税込）", h)  # 価格帯は販売中だけ
+        self.assertIn("デニーズの和朝食（1品）", h)
+        self.assertIn("終了したモーニング（1品）", h)
+        self.assertIn('<link rel="canonical" href="https://famires.netaful.jp/chains/dennys/morning/">', h)
+        self.assertIn('href="/morning/"', h)
+        self.assertNotIn("蜜いものザ・サンデー", h)
+        self.assertEqual(len(re.findall(r"<h1[ >]", h)), 1)
+
+    def test_cocos_title_has_choshoku(self):
+        c = [x for x in G.CHAINS if x["slug"] == "cocos"][0]
+        it = morning_item("cocos", "morning-premium_morning-x", "茜美人の目玉焼き朝定食", 715,
+                          "www.cocos-jpn.co.jp/menu/morning/premium_morning/", fair="ココスのプレミアムモーニング")
+        h = G.render_morning_page(c, [it])
+        self.assertIn("<title>ココスのモーニング（朝食）メニューと価格一覧｜ファミレスポチ</title>", h)
+        self.assertIn("オープン〜AM10:30", h)
+
+    def test_bigboy_group_prefix_removed_and_variants_in_range(self):
+        c = [x for x in G.CHAINS if x["slug"] == "bigboy"][0]
+        h = G.render_morning_page(c, [self.bb])
+        self.assertIn("<h3>グリル（1品）</h3>", h)
+        self.assertIn("649〜913円（税込）", h)
+
+    def test_joyfull_unknown_hours(self):
+        self.assertIn("店舗により異なります", G.morning_hours("joyfull"))
+
+    def test_hub_lists_chains_and_jonathan_guide_only(self):
+        h = G.render_morning_hub(self.all)
+        self.assertIn('href="/chains/dennys/morning/"', h)
+        self.assertIn('href="/chains/bigboy/morning/"', h)
+        self.assertNotIn('href="/chains/jonathan/morning/"', h)
+        self.assertIn("digital-book.skylark.co.jp/library/books/", h)
+        self.assertIn("価格を掲載していません", h)
+        self.assertIn("ココスのモーニング（朝食）（記録の準備中）", h)
+        self.assertNotIn('href="/chains/cocos/morning/"', h)
+
+    def test_internal_links(self):
+        self.assertIn('href="/chains/dennys/morning/"', G.render_morning_item_link(self.d1))
+        self.assertEqual(G.render_morning_item_link(self.other), "")
+        c = [x for x in G.CHAINS if x["slug"] == "dennys"][0]
+        self.assertIn("デニーズのモーニング（2品・提供時間 開店〜11:00）",
+                      G.render_morning_chain_link(c, G.morning_items_of("dennys", self.all)))
+        self.assertEqual(G.render_morning_chain_link(c, []), "")
+        self.assertIn('href="/chains/dennys/morning/"', G.render_item_page(self.d1, self.all))
+        self.assertNotIn("/morning/", G.render_item_page(self.other, self.all))
+
+    def test_main_writes_morning_pages_and_sitemap(self):
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t)
+            (base / "docs" / "chains" / "cocos" / "morning").mkdir(parents=True)  # 前回の残り(0品になった)
+            for it in self.all:
+                d = base / "data" / "products" / it["chain"]
+                d.mkdir(parents=True, exist_ok=True)
+                (d / f"{it['product_id']}.json").write_text(json.dumps(it, ensure_ascii=False), encoding="utf-8")
+            with mock.patch.object(G, "PRODUCTS", base / "data" / "products"), mock.patch.object(G, "DOCS", base / "docs"):
+                self.assertEqual(G.main(), 0)
+            docs = base / "docs"
+            self.assertTrue((docs / "chains" / "dennys" / "morning" / "index.html").is_file())
+            self.assertTrue((docs / "chains" / "bigboy" / "morning" / "index.html").is_file())
+            self.assertFalse((docs / "chains" / "cocos" / "morning").exists())
+            self.assertFalse((docs / "chains" / "jonathan" / "morning").exists())
+            self.assertTrue((docs / "morning" / "index.html").is_file())
+            sm = (docs / "sitemap.xml").read_text(encoding="utf-8")
+            self.assertIn("https://famires.netaful.jp/morning/</loc>", sm)
+            self.assertIn("https://famires.netaful.jp/chains/dennys/morning/</loc>", sm)
+            self.assertNotIn("chains/cocos/morning/", sm)
+            chain = (docs / "chains" / "dennys" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="/chains/dennys/morning/"', chain)
+            self.assertIn('href="/morning/"', (docs / "index.html").read_text(encoding="utf-8"))
+            self.assertIn('href="/morning/"', (docs / "chains" / "index.html").read_text(encoding="utf-8"))
+
+    def test_morning_config_is_complete(self):
+        for slug in ("dennys", "joyfull", "cocos", "bigboy"):
+            conf = G.morning_conf(slug)
+            self.assertTrue(conf.get("source_paths"), slug)
+            self.assertTrue(G.safe_http_url(conf.get("source_url")), slug)
+            self.assertRegex(conf.get("checked") or "", r"^\d{4}-\d{2}-\d{2}$")
+        j = G.morning_conf("jonathan")
+        self.assertTrue(j.get("guide_only"))
+        self.assertTrue(G.safe_http_url(j.get("book_url")))
+        self.assertNotIn("source_paths", j)
+
+
 class TestAdsAndAnalytics(unittest.TestCase):
     def test_ads_ga_and_disclosure_from_config(self):
         h = G.render_item_page(item())
