@@ -1,31 +1,31 @@
 {
   "version": 1,
   "site": "famires",
-  "generated_at": "2026-12-21T07:18:55+09:00",
+  "generated_at": "2026-12-22T07:32:41+09:00",
   "period": {
-    "start": "2026-12-14",
-    "end": "2026-12-20"
+    "start": "2026-12-15",
+    "end": "2026-12-21"
   },
   "items": [
     {
       "rank": 1,
-      "path": "/items/cocos-grand-hamburg-mushroom_hb2609.html"
+      "path": "/items/jonathan-fair-f6a0c5364b.html"
     },
     {
       "rank": 2,
-      "path": "/items/dennys-collaboration17-b40df9b0af.html"
+      "path": "/items/cocos-grand-hamburg-mushroom_hb2609.html"
     },
     {
       "rank": 3,
-      "path": "/items/dennys-fuyudeni-323c7fecfe.html"
+      "path": "/items/dennys-collaboration17-b40df9b0af.html"
     },
     {
       "rank": 4,
-      "path": "/items/jollypasta-wine-w_cayo_grancuvee.html"
+      "path": "/items/dennys-fuyudeni-323c7fecfe.html"
     },
     {
       "rank": 5,
-      "path": "/items/jonathan-fair-f6a0c5364b.html"
+      "path": "/items/jollypasta-wine-w_cayo_grancuvee.html"
     },
     {
       "rank": 6,
@@ -37,55 +37,55 @@
     },
     {
       "rank": 8,
-      "path": "/items/jollypasta-dolce-d_dolce_cioccolata.html"
-    },
-    {
-      "rank": 9,
       "path": "/items/jollypasta-lunch-l_chicken_tomato.html"
     },
     {
-      "rank": 10,
-      "path": "/items/jollypasta-season-r_cheese_creammeet.html"
-    },
-    {
-      "rank": 11,
-      "path": "/items/jollypasta-takeout-to_saku_poteto.html"
-    },
-    {
-      "rank": 12,
+      "rank": 9,
       "path": "/items/jonathan-fair-9abfb153dd.html"
     },
     {
-      "rank": 13,
+      "rank": 10,
+      "path": "/items/jonathan-fair-c821f942b2.html"
+    },
+    {
+      "rank": 11,
       "path": "/items/bigboy-grand-a0579c826d.html"
     },
     {
-      "rank": 14,
+      "rank": 12,
       "path": "/items/bigboy-grand-d50499079b.html"
     },
     {
-      "rank": 15,
+      "rank": 13,
       "path": "/items/cocos-grand-pizza-sardine_marinade2603.html"
     },
     {
-      "rank": 16,
+      "rank": 14,
+      "path": "/items/cocos-lunch-lu_pudding_cocos2203.html"
+    },
+    {
+      "rank": 15,
       "path": "/items/cocos-takeout-to_cheese2403.html"
     },
     {
-      "rank": 17,
+      "rank": 16,
       "path": "/items/cocos-takeout-to_chili_con_carne_cheese2609.html"
     },
     {
-      "rank": 18,
+      "rank": 17,
       "path": "/items/dennys-collaboration17-60e1bcc42b.html"
     },
     {
-      "rank": 19,
+      "rank": 18,
       "path": "/items/dennys-dessert-sweet-potato-sundae.html"
     },
     {
-      "rank": 20,
+      "rank": 19,
       "path": "/items/dennys-noodle-chinese-noodles-with-vegetables.html"
+    },
+    {
+      "rank": 20,
+      "path": "/items/dennys-rice-marinated-fried-chicken-jambalaya.html"
     }
   ]
 }

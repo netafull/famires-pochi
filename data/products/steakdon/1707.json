@@ -21,9 +21,9 @@
  "official_url": "https://www.steak-don.jp/fmenu_detail.html?fmenu_item_id=1707",
  "first_seen_at": "2026-12-04T07:17:21+09:00",
  "last_seen_at": "2026-12-20",
- "status": "on_sale",
- "ended_observed_at": null,
- "missed_runs": 1,
+ "status": "ended",
+ "ended_observed_at": "2026-12-22",
+ "missed_runs": 2,
  "price_history": [
   {
    "date": "2026-12-04",
@@ -34,5 +34,5 @@
  "source_list": [
   "www.steak-don.jp/fmenu_list.html?fmenu_categ_id=17"
  ],
- "last_miss_date": "2026-12-21"
+ "last_miss_date": "2026-12-22"
 }
