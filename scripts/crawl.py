@@ -1150,6 +1150,28 @@ def crawl_jonathan(getter, pending: dict, stats: dict, today: str | None = None)
         p["price_excl_tax"] = e["price_excl_tax"]
 
     run.finish(entries, complete, build, refresh)
+    if st["list_ok"] and not st["blocked"]:
+        end_skipped_jonathan_pages(skip, today, st)
+
+
+def jonathan_page_slug(url: str | None) -> str | None:
+    """ジョナサンのページURL(…/jonathan/menu/<slug>/index.html)から slug。形が違えば None。"""
+    m = re.search(r"/jonathan/menu/([A-Za-z0-9_\-]+)/index\.html$", url or "")
+    return m.group(1) if m else None
+
+
+def end_skipped_jonathan_pages(skip: set[str], today: str, stats: dict) -> None:
+    """巡回対象から外した(jonathan_skip_slugs の)ページから記録した販売中の商品を、その日で終了にする。
+    外したページはもう見に行かないので、連続2回の不在を待たずに終わらせる(常設ページを誤ってフェアとして
+    記録した場合の後始末。2026-12-21 recommend3)。一覧取得が全部成功した回だけ呼ぶ。"""
+    for p in load_chain_products("jonathan"):
+        if p.get("status") != "on_sale" or jonathan_page_slug(p.get("official_url")) not in skip:
+            continue
+        p["status"] = "ended"
+        p["ended_observed_at"] = today
+        stats["ended"] = stats.get("ended", 0) + 1
+        print(f"[info] jonathan: 巡回対象外のページの記録 {p['product_id']} を終了にした", file=sys.stderr)
+        save_product("jonathan", p)
 
 
 # ---------------------------------------------------------------------------
