@@ -863,6 +863,86 @@ class TestJonathanCrawl(unittest.TestCase):
             self.assertIn("_suspected_restructure", pend["jonathan"])
 
 
+J_REC3 = SKY + "/jonathan/menu/recommend3/index.html"
+# 2026-12-15 に記録された壊れた名前(栄養表示の断片)を再現する alt。常設ページ WELL CHOICE
+REC3_ALT = ("31.7g/麺1食当たり ※料理全体の数値ではありません 1日分の緑黄色野菜が摂れる \\野菜たっぷり/ 120g "
+            "1日分の緑黄色野菜が摂れるドリア 899円（税込989円）。")
+
+
+def jonathan_site_with_recommend3():
+    s = jonathan_site(slugs=("fair", "dessert", "recommend3", "collab", "recommend2", "drink_bar"))
+    s.set(J_REC3, S.jonathan_page("WELL CHOICE おいしく食べて、からだ想い", [REC3_ALT]))
+    return s
+
+
+class TestJonathanRecommend3(unittest.TestCase):
+    """常設ページ recommend3(WELL CHOICE)は巡回しない。誤って記録済みの商品は次の成功回で終了にする(2026-12-21)。"""
+
+    def seed_broken_record(self):
+        # 修正前の状態(recommend3 を skip していない)で1回巡回して、壊れた記録を作る
+        skip = [x for x in crawl.CONFIG["jonathan_skip_slugs"] if x != "recommend3"]
+        with mock.patch.dict(crawl.CONFIG, {"jonathan_skip_slugs": skip}):
+            run_chain(crawl.crawl_jonathan, jonathan_site_with_recommend3(), "2026-12-15")
+        broken = [p for p in crawl.load_chain_products("jonathan") if p["official_url"] == J_REC3]
+        self.assertEqual(len(broken), 1)
+        self.assertTrue(broken[0]["name"].startswith("31.7g/麺1食当たり"))
+        self.assertEqual(broken[0]["status"], "on_sale")
+        return broken[0]["product_id"]
+
+    def test_recommend3_is_in_skip_list_and_not_fetched(self):
+        self.assertIn("recommend3", crawl.CONFIG["jonathan_skip_slugs"])
+        with TempData():
+            site = jonathan_site_with_recommend3()
+            _, st = run_chain(crawl.crawl_jonathan, site, "2026-12-22")
+            self.assertTrue(st["jonathan"]["list_ok"])
+            self.assertNotIn(J_REC3, site.calls)
+            self.assertLessEqual(len(site.calls), crawl.CONFIG["max_requests_per_run"]["jonathan"])
+            self.assertFalse(any("corp.skylark" in u or "takeout.skylark" in u for u in site.calls))
+            self.assertFalse(any(p["official_url"] == J_REC3 for p in crawl.load_chain_products("jonathan")))
+
+    def test_broken_record_ends_on_next_successful_run(self):
+        with TempData():
+            pid = self.seed_broken_record()
+            _, st = run_chain(crawl.crawl_jonathan, jonathan_site_with_recommend3(), "2026-12-22")
+            self.assertTrue(st["jonathan"]["list_ok"])
+            p = helpers.prod("jonathan", pid)
+            self.assertEqual((p["status"], p["ended_observed_at"]), ("ended", "2026-12-22"))
+            self.assertEqual(st["jonathan"]["ended"], 1)
+            # 他のページの商品はそのまま販売中
+            others = [x for x in crawl.load_chain_products("jonathan") if x["product_id"] != pid]
+            self.assertTrue(others and all(x["status"] == "on_sale" for x in others))
+            # 翌日以降も終了のまま(再登場にも、終了日の更新にもならない)
+            _, st = run_chain(crawl.crawl_jonathan, jonathan_site_with_recommend3(), "2026-12-23")
+            p = helpers.prod("jonathan", pid)
+            self.assertEqual((p["status"], p["ended_observed_at"]), ("ended", "2026-12-22"))
+            self.assertNotIn("relaunches", p)
+            self.assertEqual(st["jonathan"]["ended"], 0)
+
+    def test_not_ended_when_list_is_incomplete(self):
+        with TempData():
+            pid = self.seed_broken_record()
+            site = jonathan_site_with_recommend3()
+            site.set(J_TOP, NotFoundError("404"))
+            _, st = run_chain(crawl.crawl_jonathan, site, "2026-12-22")
+            self.assertFalse(st["jonathan"]["list_ok"])
+            self.assertEqual(helpers.prod("jonathan", pid)["status"], "on_sale")
+
+    def test_not_ended_when_blocked(self):
+        with TempData():
+            pid = self.seed_broken_record()
+            site = jonathan_site_with_recommend3()
+            site.set(J_FAIR, BlockedError("HTTP 429"))
+            _, st = run_chain(crawl.crawl_jonathan, site, "2026-12-22")
+            self.assertTrue(st["jonathan"]["blocked"])
+            self.assertEqual(helpers.prod("jonathan", pid)["status"], "on_sale")
+
+    def test_page_slug(self):
+        self.assertEqual(crawl.jonathan_page_slug(J_REC3), "recommend3")
+        self.assertEqual(crawl.jonathan_page_slug(J_FAIR), "fair")
+        self.assertIsNone(crawl.jonathan_page_slug(None))
+        self.assertIsNone(crawl.jonathan_page_slug(SKY + "/jonathan/menu/"))
+
+
 class TestCocosCrawl(unittest.TestCase):
     def test_first_run_records_all_fair_items_with_facts_only(self):
         with TempData():

@@ -73,7 +73,9 @@ python3 -m unittest discover -s tests       # 公式ページの最小限の写�
 
 - robots.txt は `User-agent: *` で `/jonathan/` を禁止していない。ボット対策なし。`corp.skylark.co.jp`・`takeout.skylark.co.jp` には**触らない**。
 - `/jonathan/menu/fair/index.html`（フェアページ）と、メニュートップ `/jonathan/menu/` のおすすめスライドから辿れる他のページ（`jonathan_skip_slugs` を除く。現在はデザートの `dessert`）を巡回する。
-  常設・価格がalt以外の形式のページ（`collab` `recommend` `recommend2` `souppasta` `drink_bar`）は config で除外している。
+  常設・価格がalt以外の形式のページ（`collab` `recommend` `recommend2` `recommend3` `souppasta` `drink_bar`）は config で除外している。
+  `recommend3`（常設の WELL CHOICE）は除外し忘れてフェアとして巡回され、alt の栄養表示の断片を商品名にした記録ができた（2026-12-15〜）ため、2026-12-21 に除外へ足した。
+  **除外したページから記録済みの販売中の商品は、一覧取得が全部成功した次の回にその日付で終了にする**（`end_skipped_jonathan_pages`。外したページは見に行かないので、連続2回の不在を待たない）。
 - 価格はHTML本文になく、**img の alt に「商品名 1,699円（税込1,869円）。…」の形で複数商品が1つの長い文字列に入っている**。`parse_jonathan_alt` が分解する:
   価格の直前の区切り（`。` `、` `：`・直前の価格の終わり。括弧の中の区切りは無視）から価格までを商品名とする。
   「＋180円」のような追加料金は商品にしない。名前が3文字未満・80文字超（説明の断片）は捨てる。`jonathan_exclude_names`（ドリンクバーセット）は記録しない。
