@@ -4,8 +4,8 @@
  "name": "ダブルハンバーグ",
  "category": null,
  "fair": "ハンバーグ",
- "price": 3938,
- "price_excl_tax": 3580,
+ "price": 1848,
+ "price_excl_tax": 1680,
  "price_max": null,
  "price_note": "税込。税抜は公式サイトの表示",
  "price_variants": null,
@@ -20,7 +20,7 @@
  "stores_note": null,
  "official_url": "https://www.steak-don.jp/fmenu_detail.html?fmenu_item_id=1749",
  "first_seen_at": "2026-12-21T07:17:36+09:00",
- "last_seen_at": "2026-12-22",
+ "last_seen_at": "2026-12-23",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
@@ -28,6 +28,10 @@
   {
    "date": "2026-12-21",
    "price": 3938
+  },
+  {
+   "date": "2026-12-23",
+   "price": 1848
   }
  ],
  "launch_search_runs": 0,
