@@ -1,19 +1,19 @@
 {
   "version": 1,
   "site": "famires",
-  "generated_at": "2026-12-24T07:18:56+09:00",
+  "generated_at": "2026-12-25T07:18:54+09:00",
   "period": {
-    "start": "2026-12-17",
-    "end": "2026-12-23"
+    "start": "2026-12-18",
+    "end": "2026-12-24"
   },
   "items": [
     {
       "rank": 1,
-      "path": "/items/cocos-grand-hamburg-mushroom_hb2609.html"
+      "path": "/items/dennys-rice-marinated-fried-chicken-jambalaya.html"
     },
     {
       "rank": 2,
-      "path": "/items/dennys-rice-marinated-fried-chicken-jambalaya.html"
+      "path": "/items/cocos-grand-hamburg-mushroom_hb2609.html"
     },
     {
       "rank": 3,
@@ -25,7 +25,7 @@
     },
     {
       "rank": 5,
-      "path": "/items/dennys-collaboration17-b40df9b0af.html"
+      "path": "/items/dennys-takeout-7dca0f4262.html"
     },
     {
       "rank": 6,
@@ -41,7 +41,7 @@
     },
     {
       "rank": 9,
-      "path": "/items/cocos-lunch-lu_pudding_cocos2203.html"
+      "path": "/items/cocos-cat273-cinnamon_rooibostea2612.html"
     },
     {
       "rank": 10,
@@ -49,7 +49,7 @@
     },
     {
       "rank": 11,
-      "path": "/items/dennys-dessert-chestnut-montblanc-sundae.html"
+      "path": "/items/dennys-collaboration17-b40df9b0af.html"
     },
     {
       "rank": 12,
@@ -57,35 +57,35 @@
     },
     {
       "rank": 13,
-      "path": "/items/dennys-noodle-chinese-noodles-with-vegetables.html"
+      "path": "/items/dennys-seasonal-menu-6d01b48520.html"
     },
     {
       "rank": 14,
-      "path": "/items/dennys-pasta-melty-cheese-hamburgcurry-doria.html"
-    },
-    {
-      "rank": 15,
-      "path": "/items/dennys-takeout-7dca0f4262.html"
-    },
-    {
-      "rank": 16,
-      "path": "/items/jollypasta-season-r_cheese_creammeet.html"
-    },
-    {
-      "rank": 17,
       "path": "/items/jollypasta-season-r_cheese_shrimptomato.html"
     },
     {
-      "rank": 18,
-      "path": "/items/jollypasta-takeout-to_fishmash_pepe.html"
+      "rank": 15,
+      "path": "/items/jollypasta-wine-w_angelo.html"
     },
     {
-      "rank": 19,
+      "rank": 16,
       "path": "/items/jonathan-fair-f6a0c5364b.html"
     },
     {
+      "rank": 17,
+      "path": "/items/joyfull-36.html"
+    },
+    {
+      "rank": 18,
+      "path": "/items/bigboy-grand-0329522dd7.html"
+    },
+    {
+      "rank": 19,
+      "path": "/items/bigboy-grand-83f33f35d9.html"
+    },
+    {
       "rank": 20,
-      "path": "/items/joyfull-334.html"
+      "path": "/items/bigboy-grand-bfd68cbecf.html"
     }
   ]
 }
