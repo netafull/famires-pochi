@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "famires",
-  "generated_at": "2026-12-25T07:18:54+09:00",
+  "generated_at": "2026-12-26T07:18:52+09:00",
   "period": {
-    "start": "2026-12-18",
-    "end": "2026-12-24"
+    "start": "2026-12-19",
+    "end": "2026-12-25"
   },
   "items": [
     {
@@ -13,19 +13,19 @@
     },
     {
       "rank": 2,
-      "path": "/items/cocos-grand-hamburg-mushroom_hb2609.html"
-    },
-    {
-      "rank": 3,
       "path": "/items/jollypasta-wine-w_cayo_grancuvee.html"
     },
     {
-      "rank": 4,
+      "rank": 3,
       "path": "/items/cocos-limited_sweets-xmas_tiramisu2612.html"
     },
     {
-      "rank": 5,
+      "rank": 4,
       "path": "/items/dennys-takeout-7dca0f4262.html"
+    },
+    {
+      "rank": 5,
+      "path": "/items/jollypasta-wine-w_angelo.html"
     },
     {
       "rank": 6,
@@ -45,47 +45,47 @@
     },
     {
       "rank": 10,
-      "path": "/items/dennys-collaboration17-60e1bcc42b.html"
+      "path": "/items/cocos-grand-hamburg-mushroom_hb2609.html"
     },
     {
       "rank": 11,
-      "path": "/items/dennys-collaboration17-b40df9b0af.html"
+      "path": "/items/dennys-collaboration17-60e1bcc42b.html"
     },
     {
       "rank": 12,
-      "path": "/items/dennys-hamburg-melty-cheese-hamburgcurry-doria.html"
+      "path": "/items/dennys-collaboration17-b40df9b0af.html"
     },
     {
       "rank": 13,
-      "path": "/items/dennys-seasonal-menu-6d01b48520.html"
+      "path": "/items/dennys-hamburg-melty-cheese-hamburgcurry-doria.html"
     },
     {
       "rank": 14,
-      "path": "/items/jollypasta-season-r_cheese_shrimptomato.html"
+      "path": "/items/dennys-seasonal-menu-6d01b48520.html"
     },
     {
       "rank": 15,
-      "path": "/items/jollypasta-wine-w_angelo.html"
+      "path": "/items/jollypasta-season-r_cheese_oysterbacon.html"
     },
     {
       "rank": 16,
-      "path": "/items/jonathan-fair-f6a0c5364b.html"
+      "path": "/items/jollypasta-season-r_cheese_shrimptomato.html"
     },
     {
       "rank": 17,
-      "path": "/items/joyfull-36.html"
+      "path": "/items/jonathan-fair-f6a0c5364b.html"
     },
     {
       "rank": 18,
-      "path": "/items/bigboy-grand-0329522dd7.html"
+      "path": "/items/joyfull-135.html"
     },
     {
       "rank": 19,
-      "path": "/items/bigboy-grand-83f33f35d9.html"
+      "path": "/items/bigboy-grand-0329522dd7.html"
     },
     {
       "rank": 20,
-      "path": "/items/bigboy-grand-bfd68cbecf.html"
+      "path": "/items/bigboy-grand-83f33f35d9.html"
     }
   ]
 }

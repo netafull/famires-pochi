@@ -122,6 +122,18 @@
   ],
   "dennys": [
    {
+    "date": "2026-12-25T08:45:00",
+    "id": 220472,
+    "link": "https://netaful.jp/ranking/0220472.html",
+    "product_name": "マリネードフライドチキンジャンバラヤ",
+    "thumb": {
+     "height": 273,
+     "url": "https://netaful.jp/wp-content/uploads/2026/12/famires-ranking-20261218-24-485x273.jpg",
+     "width": 485
+    },
+    "title": "【ファミレス】よく見られた新商品ベスト10｜デニーズ「マリネードフライドチキンジャンバラヤ」が初登場で1位で大盛りも5位に入る（12月18日〜24日）"
+   },
+   {
     "date": "2024-03-24T09:30:00",
     "id": 147816,
     "link": "https://netaful.jp/magazine/0147816.html",
@@ -392,6 +404,19 @@
   ]
  },
  "errors": [],
- "fetched_at": "2026-12-25T07:18:54+09:00",
- "matches": {}
+ "fetched_at": "2026-12-26T07:18:52+09:00",
+ "matches": {
+  "dennys-rice-jambalaya": [
+   220472
+  ],
+  "dennys-rice-marinated-fried-chicken-jambalaya": [
+   220472
+  ],
+  "dennys-takeout-7dca0f4262": [
+   220472
+  ],
+  "dennys-takeout-a356537bbc": [
+   220472
+  ]
+ }
 }

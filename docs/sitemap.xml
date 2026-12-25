@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://famires.netaful.jp/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://famires.netaful.jp/</loc><lastmod>2026-12-26</lastmod></url>
 <url><loc>https://famires.netaful.jp/archive/</loc><lastmod>2026-12-24</lastmod></url>
-<url><loc>https://famires.netaful.jp/chains/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://famires.netaful.jp/chains/</loc><lastmod>2026-12-26</lastmod></url>
 <url><loc>https://famires.netaful.jp/ranking/</loc></url>
 <url><loc>https://famires.netaful.jp/chains/dennys/</loc><lastmod>2026-12-19</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/jonathan/</loc><lastmod>2026-12-22</lastmod></url>
@@ -10,7 +10,7 @@
 <url><loc>https://famires.netaful.jp/chains/bigboy/</loc><lastmod>2026-12-23</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/joyfull/</loc><lastmod>2026-12-24</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/steakdon/</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://famires.netaful.jp/chains/jollypasta/</loc><lastmod>2026-12-09</lastmod></url>
+<url><loc>https://famires.netaful.jp/chains/jollypasta/</loc><lastmod>2026-12-26</lastmod></url>
 <url><loc>https://famires.netaful.jp/morning/</loc><lastmod>2026-12-23</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/dennys/morning/</loc><lastmod>2026-12-09</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/cocos/morning/</loc><lastmod>2026-12-23</lastmod></url>
@@ -1211,11 +1211,15 @@
 <url><loc>https://famires.netaful.jp/items/jollypasta-salad-sa_shrimp_cream.html</loc><lastmod>2026-12-04</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/jollypasta-salad-sa_smokesamon.html</loc><lastmod>2026-12-04</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/jollypasta-salad-sa_soup_corn.html</loc><lastmod>2026-12-04</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/jollypasta-season-r_cheese_crabtomato.html</loc><lastmod>2026-12-26</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/jollypasta-season-r_cheese_creammeet.html</loc><lastmod>2026-11-25</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/jollypasta-season-r_cheese_oysterbacon.html</loc><lastmod>2026-11-25</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/jollypasta-season-r_cheese_shrimptomato.html</loc><lastmod>2026-11-25</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/jollypasta-season-r_crabcream.html</loc><lastmod>2026-12-26</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/jollypasta-season-r_oyster_ajillo.html</loc><lastmod>2026-12-03</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/jollypasta-season-r_oyster_buttersaute.html</loc><lastmod>2026-11-25</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/jollypasta-season-r_oyster_cheesetomato.html</loc><lastmod>2026-12-26</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/jollypasta-season-r_oyster_seafood.html</loc><lastmod>2026-12-26</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/jollypasta-season-r_soup_beconcarubo.html</loc><lastmod>2026-12-03</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/jollypasta-season-r_soup_oystercream.html</loc><lastmod>2026-12-03</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/jollypasta-season-r_soup_seafoodtomato.html</loc><lastmod>2026-12-03</lastmod></url>
