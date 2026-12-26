@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://famires.netaful.jp/</loc><lastmod>2026-12-26</lastmod></url>
-<url><loc>https://famires.netaful.jp/archive/</loc><lastmod>2026-12-24</lastmod></url>
-<url><loc>https://famires.netaful.jp/chains/</loc><lastmod>2026-12-26</lastmod></url>
+<url><loc>https://famires.netaful.jp/</loc><lastmod>2026-12-27</lastmod></url>
+<url><loc>https://famires.netaful.jp/archive/</loc><lastmod>2026-12-27</lastmod></url>
+<url><loc>https://famires.netaful.jp/chains/</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://famires.netaful.jp/ranking/</loc></url>
-<url><loc>https://famires.netaful.jp/chains/dennys/</loc><lastmod>2026-12-19</lastmod></url>
+<url><loc>https://famires.netaful.jp/chains/dennys/</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/jonathan/</loc><lastmod>2026-12-22</lastmod></url>
-<url><loc>https://famires.netaful.jp/chains/cocos/</loc><lastmod>2026-12-23</lastmod></url>
+<url><loc>https://famires.netaful.jp/chains/cocos/</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/bigboy/</loc><lastmod>2026-12-23</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/joyfull/</loc><lastmod>2026-12-24</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/steakdon/</loc><lastmod>2026-12-23</lastmod></url>
@@ -18,7 +18,7 @@
 <url><loc>https://famires.netaful.jp/chains/joyfull/morning/</loc><lastmod>2026-12-05</lastmod></url>
 <url><loc>https://famires.netaful.jp/archive/2026-10/</loc><lastmod>2026-12-19</lastmod></url>
 <url><loc>https://famires.netaful.jp/archive/2026-11/</loc><lastmod>2026-12-22</lastmod></url>
-<url><loc>https://famires.netaful.jp/archive/2026-12/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://famires.netaful.jp/archive/2026-12/</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/dennys-alcohol-01bcfe1c3d.html</loc><lastmod>2026-12-05</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/dennys-alcohol-238bb9febf.html</loc><lastmod>2026-12-05</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/dennys-alcohol-6e314691ed.html</loc><lastmod>2026-12-05</lastmod></url>
@@ -153,10 +153,10 @@
 <url><loc>https://famires.netaful.jp/items/dennys-salad-pesto-potato-salad.html</loc><lastmod>2026-12-03</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/dennys-salad-rawham-salad.html</loc><lastmod>2026-12-03</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/dennys-salad-soy-meat-hamburger-steak-salad.html</loc><lastmod>2026-12-10</lastmod></url>
-<url><loc>https://famires.netaful.jp/items/dennys-seasonal-menu-35e7d3a62e.html</loc><lastmod>2026-12-19</lastmod></url>
-<url><loc>https://famires.netaful.jp/items/dennys-seasonal-menu-4b07a9cb13.html</loc><lastmod>2026-12-19</lastmod></url>
-<url><loc>https://famires.netaful.jp/items/dennys-seasonal-menu-6d01b48520.html</loc><lastmod>2026-12-19</lastmod></url>
-<url><loc>https://famires.netaful.jp/items/dennys-seasonal-menu-b162d02ef4.html</loc><lastmod>2026-12-19</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/dennys-seasonal-menu-35e7d3a62e.html</loc><lastmod>2026-12-27</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/dennys-seasonal-menu-4b07a9cb13.html</loc><lastmod>2026-12-27</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/dennys-seasonal-menu-6d01b48520.html</loc><lastmod>2026-12-27</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/dennys-seasonal-menu-b162d02ef4.html</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/dennys-side-1ffeee7c75.html</loc><lastmod>2026-12-04</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/dennys-side-2133e27c51.html</loc><lastmod>2026-12-04</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/dennys-side-23df0e16d2.html</loc><lastmod>2026-12-04</lastmod></url>
@@ -304,6 +304,10 @@
 <url><loc>https://famires.netaful.jp/items/cocos-dinner_course-d_mushroom_chicken_dinner2609.html</loc><lastmod>2026-12-13</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-dinner_course-d_omelet_rice_dinner2609.html</loc><lastmod>2026-12-13</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-dinner_course-d_rice_casserole_seafood_dinner2609.html</loc><lastmod>2026-12-13</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/cocos-gochisou2612-gochisou_beefstew_foilpack2612.html</loc><lastmod>2026-12-27</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/cocos-gochisou2612-gochisou_bhb2612.html</loc><lastmod>2026-12-27</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/cocos-gochisou2612-gochisou_cutsteak2612.html</loc><lastmod>2026-12-27</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/cocos-gochisou2612-gochisou_fried_shrimp2612.html</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-grand-dessert-anmitsu2303.html</loc><lastmod>2026-12-06</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-grand-dessert-brown_sugar_syrup_ice2609.html</loc><lastmod>2026-12-06</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-grand-dessert-caramel_pafait2609.html</loc><lastmod>2026-12-06</lastmod></url>
@@ -550,6 +554,7 @@
 <url><loc>https://famires.netaful.jp/items/cocos-morning-premium_morning-waffle_light_morning2611.html</loc><lastmod>2026-12-22</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-morning-premium_morning-yoghourt_morning2611.html</loc><lastmod>2026-12-22</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-recommend-bhb2203.html</loc><lastmod>2026-12-02</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/cocos-select_shop-roast_chicken2701.html</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-takeout-christmas_beefstew2612.html</loc><lastmod>2026-12-10</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-takeout-christmas_beefstew_w2612.html</loc><lastmod>2026-12-10</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-takeout-christmas_potato2612.html</loc><lastmod>2026-12-10</lastmod></url>
@@ -603,6 +608,7 @@
 <url><loc>https://famires.netaful.jp/items/cocos-takeout-to_radish_chicken2309.html</loc><lastmod>2026-12-11</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-takeout-to_red_pepper_oil2403.html</loc><lastmod>2026-12-13</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-takeout-to_rice.html</loc><lastmod>2026-12-13</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/cocos-takeout-to_roast_chicken2601.html</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-takeout-to_s_caesar_salad2203.html</loc><lastmod>2026-12-12</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-takeout-to_s_fried_oysters_meal2609.html</loc><lastmod>2026-12-12</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-takeout-to_s_pizza_margherita2203.html</loc><lastmod>2026-12-12</lastmod></url>
