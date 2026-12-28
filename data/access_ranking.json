@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "famires",
-  "generated_at": "2026-12-28T07:18:58+09:00",
+  "generated_at": "2026-12-29T07:32:36+09:00",
   "period": {
-    "start": "2026-12-21",
-    "end": "2026-12-27"
+    "start": "2026-12-22",
+    "end": "2026-12-28"
   },
   "items": [
     {
@@ -17,59 +17,59 @@
     },
     {
       "rank": 3,
-      "path": "/items/jollypasta-wine-w_angelo.html"
-    },
-    {
-      "rank": 4,
-      "path": "/items/jonathan-fair-c821f942b2.html"
-    },
-    {
-      "rank": 5,
-      "path": "/items/joyfull-605.html"
-    },
-    {
-      "rank": 6,
-      "path": "/items/dennys-hamburg-beef-hamburger-steak-grilled-chicken.html"
-    },
-    {
-      "rank": 7,
       "path": "/items/dennys-hamburg-melty-cheese-hamburgcurry-doria.html"
     },
     {
-      "rank": 8,
+      "rank": 4,
       "path": "/items/dennys-seasonal-menu-6d01b48520.html"
     },
     {
-      "rank": 9,
-      "path": "/items/dennys-takeout-4aaefd66cf.html"
+      "rank": 5,
+      "path": "/items/jollypasta-wine-w_angelo.html"
     },
     {
-      "rank": 10,
-      "path": "/items/dennys-takeout-e6bf54e424.html"
-    },
-    {
-      "rank": 11,
-      "path": "/items/jollypasta-season-r_cheese_oysterbacon.html"
-    },
-    {
-      "rank": 12,
-      "path": "/items/jollypasta-takeout-to_bacon.html"
-    },
-    {
-      "rank": 13,
+      "rank": 6,
       "path": "/items/joyfull-531.html"
     },
     {
-      "rank": 14,
+      "rank": 7,
+      "path": "/items/joyfull-605.html"
+    },
+    {
+      "rank": 8,
+      "path": "/items/dennys-hamburg-beef-hamburger-steak-grilled-chicken.html"
+    },
+    {
+      "rank": 9,
+      "path": "/items/dennys-takeout-e96d3b4e5a.html"
+    },
+    {
+      "rank": 10,
+      "path": "/items/jollypasta-takeout-to_bacon.html"
+    },
+    {
+      "rank": 11,
+      "path": "/items/jonathan-fair-c821f942b2.html"
+    },
+    {
+      "rank": 12,
       "path": "/items/joyfull-619.html"
     },
     {
-      "rank": 15,
+      "rank": 13,
       "path": "/items/joyfull-620.html"
     },
     {
-      "rank": 16,
+      "rank": 14,
       "path": "/items/bigboy-grand-bfd68cbecf.html"
+    },
+    {
+      "rank": 15,
+      "path": "/items/bigboy-grand-ccd2b86f54.html"
+    },
+    {
+      "rank": 16,
+      "path": "/items/bigboy-grand-d50499079b.html"
     },
     {
       "rank": 17,
@@ -77,15 +77,15 @@
     },
     {
       "rank": 18,
-      "path": "/items/bigboy-grand-f575929455.html"
+      "path": "/items/bigboy-grand-dcec487d4b.html"
     },
     {
       "rank": 19,
-      "path": "/items/bigboy-morning-32c8edcb27.html"
+      "path": "/items/bigboy-grand-f575929455.html"
     },
     {
       "rank": 20,
-      "path": "/items/bigboy-morning-38fb7c827d.html"
+      "path": "/items/bigboy-morning-32c8edcb27.html"
     }
   ]
 }
