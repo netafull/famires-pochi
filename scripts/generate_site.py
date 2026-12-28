@@ -1134,9 +1134,13 @@ def render_morning_hub(all_items: list[dict]) -> str:
 
 
 def render_morning_chain_link(chain: dict, items: list[dict]) -> str:
-    """チェーン別ページの冒頭に置くモーニングへの導線。モーニングのページが無いチェーンは空。"""
+    """チェーン別ページの冒頭に置くモーニングへの導線。モーニングのページが無いチェーンは空。
+    guide_only(ジョナサン)は単独ページが無いので、公式案内を置いている横断ハブへつなぐ。"""
     slug = chain["slug"]
-    if morning_conf(slug).get("guide_only") or not items:
+    if morning_conf(slug).get("guide_only"):
+        return (f'<p class="morning-link"><a href="/{MORNING_HUB_PATH}">{esc(chain["name"])}の'
+                f'{esc(morning_label(slug))}（公式メニューの案内）を見る →</a></p>')
+    if not items:
         return ""
     on = sum(1 for it in items if not is_ended(it))
     hours = morning_conf(slug).get("hours_text")
