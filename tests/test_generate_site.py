@@ -542,6 +542,12 @@ class TestMorningPages(unittest.TestCase):
         self.assertIn("デニーズのモーニング（2品・提供時間 開店〜11:00）",
                       G.render_morning_chain_link(c, G.morning_items_of("dennys", self.all)))
         self.assertEqual(G.render_morning_chain_link(c, []), "")
+        # ジョナサン(guide_only)は単独ページが無いので、ハブの公式案内へつなぐ
+        j = [x for x in G.CHAINS if x["slug"] == "jonathan"][0]
+        jl = G.render_morning_chain_link(j, [])
+        self.assertIn('href="/morning/"', jl)
+        self.assertIn("ジョナサンのモーニング（公式メニューの案内）", jl)
+        self.assertNotIn("/chains/jonathan/morning/", jl)
         self.assertIn('href="/chains/dennys/morning/"', G.render_item_page(self.d1, self.all))
         self.assertNotIn("/morning/", G.render_item_page(self.other, self.all))
 
