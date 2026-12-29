@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "famires",
-  "generated_at": "2026-12-29T07:32:36+09:00",
+  "generated_at": "2026-12-30T07:32:36+09:00",
   "period": {
-    "start": "2026-12-22",
-    "end": "2026-12-28"
+    "start": "2026-12-23",
+    "end": "2026-12-29"
   },
   "items": [
     {
@@ -37,55 +37,55 @@
     },
     {
       "rank": 8,
-      "path": "/items/dennys-hamburg-beef-hamburger-steak-grilled-chicken.html"
+      "path": "/items/cocos-grand-pizza-sardine_marinade2603.html"
     },
     {
       "rank": 9,
-      "path": "/items/dennys-takeout-e96d3b4e5a.html"
+      "path": "/items/dennys-hamburg-beef-hamburger-steak-grilled-chicken.html"
     },
     {
       "rank": 10,
-      "path": "/items/jollypasta-takeout-to_bacon.html"
+      "path": "/items/dennys-takeout-e96d3b4e5a.html"
     },
     {
       "rank": 11,
-      "path": "/items/jonathan-fair-c821f942b2.html"
+      "path": "/items/jollypasta-takeout-to_bacon.html"
     },
     {
       "rank": 12,
-      "path": "/items/joyfull-619.html"
+      "path": "/items/jollypasta-wine-w_cayo_grancuvee.html"
     },
     {
       "rank": 13,
-      "path": "/items/joyfull-620.html"
+      "path": "/items/jonathan-fair-c821f942b2.html"
     },
     {
       "rank": 14,
-      "path": "/items/bigboy-grand-bfd68cbecf.html"
+      "path": "/items/joyfull-619.html"
     },
     {
       "rank": 15,
-      "path": "/items/bigboy-grand-ccd2b86f54.html"
+      "path": "/items/bigboy-grand-bfd68cbecf.html"
     },
     {
       "rank": 16,
-      "path": "/items/bigboy-grand-d50499079b.html"
+      "path": "/items/bigboy-grand-ccd2b86f54.html"
     },
     {
       "rank": 17,
-      "path": "/items/bigboy-grand-d7aa9bd00d.html"
+      "path": "/items/bigboy-grand-d50499079b.html"
     },
     {
       "rank": 18,
-      "path": "/items/bigboy-grand-dcec487d4b.html"
+      "path": "/items/bigboy-grand-d7aa9bd00d.html"
     },
     {
       "rank": 19,
-      "path": "/items/bigboy-grand-f575929455.html"
+      "path": "/items/bigboy-grand-dcec487d4b.html"
     },
     {
       "rank": 20,
-      "path": "/items/bigboy-morning-32c8edcb27.html"
+      "path": "/items/bigboy-grand-f575929455.html"
     }
   ]
 }
