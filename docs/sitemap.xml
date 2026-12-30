@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://famires.netaful.jp/</loc><lastmod>2026-12-28</lastmod></url>
+<url><loc>https://famires.netaful.jp/</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://famires.netaful.jp/archive/</loc><lastmod>2026-12-28</lastmod></url>
-<url><loc>https://famires.netaful.jp/chains/</loc><lastmod>2026-12-28</lastmod></url>
+<url><loc>https://famires.netaful.jp/chains/</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://famires.netaful.jp/ranking/</loc></url>
 <url><loc>https://famires.netaful.jp/chains/dennys/</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/jonathan/</loc><lastmod>2026-12-22</lastmod></url>
-<url><loc>https://famires.netaful.jp/chains/cocos/</loc><lastmod>2026-12-28</lastmod></url>
+<url><loc>https://famires.netaful.jp/chains/cocos/</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/bigboy/</loc><lastmod>2026-12-23</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/joyfull/</loc><lastmod>2026-12-24</lastmod></url>
 <url><loc>https://famires.netaful.jp/chains/steakdon/</loc><lastmod>2026-12-23</lastmod></url>
@@ -387,6 +387,7 @@
 <url><loc>https://famires.netaful.jp/items/cocos-grand-pasta-tomato_basil2303.html</loc><lastmod>2026-12-02</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-grand-pasta-trabecula_pasta2609.html</loc><lastmod>2026-12-02</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-grand-pizza-ajillo_seafood_broccoli2609.html</loc><lastmod>2026-12-03</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/cocos-grand-pizza-bakedpotato_cocos2203.html</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-grand-pizza-bakedpotato_mentaiko_cheese2609.html</loc><lastmod>2026-12-03</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-grand-pizza-carpaccio2409.html</loc><lastmod>2026-12-03</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-grand-pizza-chili_con_carne_cheese2609.html</loc><lastmod>2026-12-03</lastmod></url>
@@ -515,6 +516,9 @@
 <url><loc>https://famires.netaful.jp/items/cocos-marron2610-shinemuscat_glassparfait2609.html</loc><lastmod>2026-12-10</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-marron2610-shinemuscat_miniparfait2609.html</loc><lastmod>2026-12-10</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-marron2610-shinemuscat_parfait2609.html</loc><lastmod>2026-12-10</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/cocos-monthly01-double_seafood_pasta_monthly2701.html</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/cocos-monthly01-seafood_pasta_monthly2701.html</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://famires.netaful.jp/items/cocos-monthly01-seafood_ricebowl_monthly2701.html</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-monthly12-foilpack_monthly2612.html</loc><lastmod>2026-12-02</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-monthly12-foilpackset_monthly2612.html</loc><lastmod>2026-12-02</lastmod></url>
 <url><loc>https://famires.netaful.jp/items/cocos-monthly12-stew_cocoshe_monthly2612.html</loc><lastmod>2026-12-02</lastmod></url>

@@ -1,0 +1,38 @@
+{
+ "chain": "cocos",
+ "product_id": "monthly01-seafood_ricebowl_monthly2701",
+ "name": "濃厚うに丼",
+ "category": null,
+ "fair": "今月のグルメ～1月～",
+ "price": 2229,
+ "price_excl_tax": 2027,
+ "price_max": null,
+ "price_note": "税込。税抜は公式サイトの表示",
+ "price_variants": null,
+ "launch_date": "2026-12-30",
+ "launch_date_source": "official_news_fair",
+ "news_title": "【12月30日(水)開始】濃厚うにのクリームパスタとうに丼で、新年から華やかに縁起よく！「今月のグルメ～1月～」を開催！",
+ "news_url": "https://www.cocos-jpn.co.jp/news/2026/menu/1224-126272.html",
+ "news_date": "2026-12-24",
+ "listed_at": null,
+ "planned_end_text": "2027年1月下旬",
+ "limited_kind": "フェア",
+ "stores_note": "一部の店舗で取扱商品、販売時間帯、価格が異なる場合があります",
+ "official_url": "https://www.cocos-jpn.co.jp/menu/fair/monthly01/seafood_ricebowl_monthly2701.html",
+ "first_seen_at": "2026-12-31T07:16:15+09:00",
+ "last_seen_at": "2026-12-31",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-12-31",
+   "price": 2229
+  }
+ ],
+ "launch_search_runs": 0,
+ "source_list": [
+  "www.cocos-jpn.co.jp/menu/fair/"
+ ],
+ "planned_end_source": "official_news_body"
+}
