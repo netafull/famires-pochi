@@ -1,55 +1,55 @@
 {
   "version": 1,
   "site": "famires",
-  "generated_at": "2026-12-31T07:19:02+09:00",
+  "generated_at": "2027-01-01T07:18:54+09:00",
   "period": {
-    "start": "2026-12-24",
-    "end": "2026-12-30"
+    "start": "2026-12-25",
+    "end": "2026-12-31"
   },
   "items": [
     {
       "rank": 1,
-      "path": "/items/dennys-rice-marinated-fried-chicken-jambalaya.html"
-    },
-    {
-      "rank": 2,
       "path": "/items/dennys-hamburg-melty-cheese-hamburgcurry-doria.html"
     },
     {
-      "rank": 3,
-      "path": "/items/cocos-cat273-cinnamon_rooibostea2612.html"
+      "rank": 2,
+      "path": "/items/dennys-rice-marinated-fried-chicken-jambalaya.html"
     },
     {
-      "rank": 4,
+      "rank": 3,
       "path": "/items/dennys-seasonal-menu-4b07a9cb13.html"
     },
     {
-      "rank": 5,
-      "path": "/items/dennys-seasonal-menu-6d01b48520.html"
-    },
-    {
-      "rank": 6,
+      "rank": 4,
       "path": "/items/dennys-seasonal-menu-b162d02ef4.html"
     },
     {
-      "rank": 7,
-      "path": "/items/jollypasta-wine-w_angelo.html"
-    },
-    {
-      "rank": 8,
+      "rank": 5,
       "path": "/items/joyfull-531.html"
     },
     {
-      "rank": 9,
+      "rank": 6,
       "path": "/items/joyfull-605.html"
     },
     {
-      "rank": 10,
+      "rank": 7,
+      "path": "/items/cocos-cat273-cinnamon_rooibostea2612.html"
+    },
+    {
+      "rank": 8,
       "path": "/items/cocos-grand-pizza-sardine_marinade2603.html"
     },
     {
-      "rank": 11,
+      "rank": 9,
       "path": "/items/dennys-hamburg-beef-hamburger-steak-grilled-chicken.html"
+    },
+    {
+      "rank": 10,
+      "path": "/items/dennys-rice-wcheese-omurice.html"
+    },
+    {
+      "rank": 11,
+      "path": "/items/dennys-seasonal-menu-6d01b48520.html"
     },
     {
       "rank": 12,
@@ -57,35 +57,35 @@
     },
     {
       "rank": 13,
-      "path": "/items/jollypasta-takeout-to_bacon.html"
+      "path": "/items/jollypasta-lunch-l_chicken_tomato.html"
     },
     {
       "rank": 14,
-      "path": "/items/jonathan-fair-c821f942b2.html"
+      "path": "/items/jollypasta-takeout-to_bacon.html"
     },
     {
       "rank": 15,
-      "path": "/items/joyfull-620.html"
+      "path": "/items/jollypasta-wine-w_cayo_grancuvee.html"
     },
     {
       "rank": 16,
-      "path": "/items/steakdon-1635.html"
+      "path": "/items/jonathan-fair-c821f942b2.html"
     },
     {
       "rank": 17,
-      "path": "/items/bigboy-grand-bfd68cbecf.html"
+      "path": "/items/joyfull-620.html"
     },
     {
       "rank": 18,
-      "path": "/items/bigboy-grand-ccd2b86f54.html"
+      "path": "/items/steakdon-1635.html"
     },
     {
       "rank": 19,
-      "path": "/items/bigboy-grand-d50499079b.html"
+      "path": "/items/bigboy-grand-ccd2b86f54.html"
     },
     {
       "rank": 20,
-      "path": "/items/bigboy-grand-d7aa9bd00d.html"
+      "path": "/items/bigboy-grand-d50499079b.html"
     }
   ]
 }
