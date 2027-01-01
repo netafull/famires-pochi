@@ -122,6 +122,18 @@
   ],
   "dennys": [
    {
+    "date": "2027-01-01T08:00:00",
+    "id": 221031,
+    "link": "https://netaful.jp/ranking/0221031.html",
+    "product_name": "メルティ―チーズハンバーグカレードリア",
+    "thumb": {
+     "height": 273,
+     "url": "https://netaful.jp/wp-content/uploads/2027/01/famires-ranking-20261225-31-485x273.jpg",
+     "width": 485
+    },
+    "title": "【ファミレス】よく見られた新商品ベスト10｜デニーズ「メルティ―チーズハンバーグカレードリア」が10位から1位に浮上してデニーズが4品ランクイン（12月25日〜31日）"
+   },
+   {
     "date": "2026-12-25T08:45:00",
     "id": 220472,
     "link": "https://netaful.jp/ranking/0220472.html",
@@ -404,8 +416,17 @@
   ]
  },
  "errors": [],
- "fetched_at": "2027-01-01T07:18:53+09:00",
+ "fetched_at": "2027-01-02T07:18:54+09:00",
  "matches": {
+  "dennys-hamburg-hamburgcurry-doria": [
+   221031
+  ],
+  "dennys-hamburg-melty-cheese-hamburgcurry-doria": [
+   221031
+  ],
+  "dennys-pasta-hamburgcurry-doria": [
+   221031
+  ],
   "dennys-rice-jambalaya": [
    220472
   ],
@@ -414,6 +435,9 @@
   ],
   "dennys-takeout-7dca0f4262": [
    220472
+  ],
+  "dennys-takeout-96af1b854a": [
+   221031
   ],
   "dennys-takeout-a356537bbc": [
    220472
